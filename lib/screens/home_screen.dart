@@ -1,0 +1,375 @@
+import 'package:flutter/material.dart';
+import '../models/game_models.dart';
+import '../services/game_storage.dart';
+import 'chapters_screen.dart';
+import 'game_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  final GameDataBundle bundle;
+  final GameStorage storage;
+
+  const HomeScreen({
+    super.key,
+    required this.bundle,
+    required this.storage,
+  });
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  void _refresh() => setState(() {});
+
+  Future<void> _openLevel(int levelId) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => GameScreen(
+          bundle: widget.bundle,
+          storage: widget.storage,
+          initialLevelId: levelId,
+        ),
+      ),
+    );
+    _refresh();
+  }
+
+  Future<void> _openChapters() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChaptersScreen(
+          bundle: widget.bundle,
+          storage: widget.storage,
+        ),
+      ),
+    );
+    _refresh();
+  }
+
+  Future<void> _claimDaily() async {
+    final ok = await widget.storage.claimDailyReward();
+    if (!mounted) return;
+    _refresh();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? '🎁 ${GameStorage.dailyRewardCoins} سکه جایزه روزانه به کیف پول اضافه شد!'
+              : 'جایزه امروزت رو قبلاً گرفتی! فردا دوباره سر بزن.',
+        ),
+        backgroundColor: ok ? const Color(0xFF0F766E) : const Color(0xFF475569),
+      ),
+    );
+  }
+
+  void _showShopSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF0F2C3F),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'صندوقچه سکه خان‌دایی',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFFFBBF24),
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'آماده اتصال به درگاه پرداخت کافه‌بازار / مایکت در نسخه انتشار',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+              const SizedBox(height: 18),
+              _shopPackTile('کیسه کوچک سکه', '۱۵۰ سکه', '۱۹,۰۰۰ تومان'),
+              _shopPackTile('صندوقچه نقره‌ای', '۵۰۰ سکه', '۴۹,۰۰۰ تومان'),
+              _shopPackTile('گنجینه خان‌دایی', '۱,۵۰۰ سکه', '۹۹,۰۰۰ تومان'),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _shopPackTile(String title, String coins, String price) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.monetization_on_rounded, color: Color(0xFFFBBF24), size: 30),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                Text(coins, style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 13)),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0F766E),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(price, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentLevel = widget.storage.highestUnlockedLevel
+        .clamp(1, widget.bundle.levels.length);
+    final chapter = widget.bundle.chapterForLevel(currentLevel);
+    final canClaim = widget.storage.canClaimDailyReward();
+
+    return Scaffold(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            'assets/images/bg_home.webp',
+            fit: BoxFit.cover,
+          ),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withValues(alpha: 0.45),
+                  Colors.black.withValues(alpha: 0.25),
+                  const Color(0xFF071A26).withValues(alpha: 0.88),
+                ],
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+              child: Column(
+                children: [
+                  // Top Bar
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      GestureDetector(
+                        onTap: _showShopSheet,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0B2536).withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.circular(30),
+                            border: Border.all(color: const Color(0xFFF59E0B), width: 1.5),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.monetization_on_rounded,
+                                  color: Color(0xFFFBBF24), size: 22),
+                              const SizedBox(width: 6),
+                              Text(
+                                '${widget.storage.coins}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 16,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.add_circle_rounded,
+                                  color: Color(0xFF2EC4B6), size: 18),
+                            ],
+                          ),
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: _claimDaily,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: canClaim
+                                ? const Color(0xFFF59E0B)
+                                : Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.card_giftcard_rounded,
+                                color: canClaim ? const Color(0xFF1E293B) : Colors.white70,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                canClaim ? 'جایزه روزانه' : 'دریافت شد',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13,
+                                  color: canClaim ? const Color(0xFF1E293B) : Colors.white70,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const Spacer(flex: 2),
+
+                  // Mascot Portrait & Title
+                  Container(
+                    width: 126,
+                    height: 126,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFFBBF24), width: 4),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFF59E0B).withValues(alpha: 0.45),
+                          blurRadius: 24,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: ClipOval(
+                      child: Image.asset(
+                        'assets/images/app_icon.png',
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'خان‌دایی',
+                    style: TextStyle(
+                      fontSize: 42,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFFFFFBEB),
+                      shadows: [
+                        Shadow(
+                          color: Color(0xAA000000),
+                          blurRadius: 14,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Text(
+                    'سفر کلمات ایرانی در ۵ فصل و ۱۰۰ مرحله',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFFFDE68A),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+
+                  const Spacer(flex: 2),
+
+                  // Current Chapter Badge
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0B2536).withValues(alpha: 0.78),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.white24),
+                    ),
+                    child: Text(
+                      'فصل ${chapter.id}: ${chapter.title}  •  مرحله $currentLevel از ۱۰۰',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Primary Play Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 60,
+                    child: ElevatedButton(
+                      onPressed: () => _openLevel(currentLevel),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFF59E0B),
+                        foregroundColor: const Color(0xFF1E293B),
+                        elevation: 10,
+                        shadowColor: const Color(0xFFF59E0B).withValues(alpha: 0.6),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      child: Text(
+                        currentLevel == 1 ? 'شروع بازی' : 'ادامه مرحله $currentLevel',
+                        style: const TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Secondary Chapters Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: OutlinedButton.icon(
+                      onPressed: _openChapters,
+                      icon: const Icon(Icons.map_rounded, color: Color(0xFF2EC4B6)),
+                      label: const Text(
+                        'نقشه فصل‌ها و مراحل',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0B2536).withValues(alpha: 0.75),
+                        side: const BorderSide(color: Color(0xFF2EC4B6), width: 1.5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
