@@ -24,6 +24,7 @@ class GameStorage {
   static const _kSaadiSolved = 'kd_saadi_solved';
   static const _kConnectionsSolved = 'kd_connections_solved';
   static const _kCodewordSolved = 'kd_codeword_solved';
+  static const _kChapterRewardClaimed = 'kd_chapter_reward_claimed';
 
   static const int initialCoins = 120;
   static const int clueHintCost = 15;
@@ -122,6 +123,55 @@ class GameStorage {
     );
     await addKeys(1);
     await addCoins(10);
+    return true;
+  }
+
+  // ---- Chapter Completion Special Rewards ----
+  int chapterRewardCoins(int chapterId) {
+    switch (chapterId) {
+      case 1:
+        return 150;
+      case 2:
+        return 200;
+      case 3:
+        return 250;
+      case 4:
+        return 300;
+      default:
+        return 500;
+    }
+  }
+
+  int chapterRewardKeys(int chapterId) {
+    switch (chapterId) {
+      case 1:
+      case 2:
+        return 2;
+      case 3:
+      case 4:
+        return 3;
+      default:
+        return 5;
+    }
+  }
+
+  Set<int> get claimedChapters {
+    final list = _prefs.getStringList(_kChapterRewardClaimed) ?? const [];
+    return list.map((e) => int.tryParse(e)).whereType<int>().toSet();
+  }
+
+  bool isChapterRewardClaimed(int chapterId) =>
+      claimedChapters.contains(chapterId);
+
+  Future<bool> claimChapterReward(int chapterId) async {
+    if (isChapterRewardClaimed(chapterId)) return false;
+    final set = claimedChapters..add(chapterId);
+    await _prefs.setStringList(
+      _kChapterRewardClaimed,
+      set.map((e) => e.toString()).toList(),
+    );
+    await addCoins(chapterRewardCoins(chapterId));
+    await addKeys(chapterRewardKeys(chapterId));
     return true;
   }
 

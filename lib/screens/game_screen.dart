@@ -9,6 +9,7 @@ import '../widgets/extra_words_chest_dialog.dart';
 import '../widgets/khandayi_mascot.dart';
 import '../widgets/letter_wheel.dart';
 import '../widgets/word_grid.dart';
+import 'chapter_complete_screen.dart';
 import 'mansion_hub_screen.dart';
 
 class GameScreen extends StatefulWidget {
@@ -157,6 +158,9 @@ class _GameScreenState extends State<GameScreen> {
 
       // Keys are only awarded on milestone levels (every 3rd level), not every level
       final isKeyMilestoneLevel = _levelId % 3 == 0;
+      if (word == _level.goldenWord && _mascotMood == KhanDayiMood.clue) {
+        _dismissMascotReaction();
+      }
       if (isKeyMilestoneLevel && word == _level.goldenWord) {
         final claimed = await widget.storage.claimGoldenWord(_levelId);
         if (mounted && claimed) {
@@ -209,6 +213,14 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   Future<void> _buyGoldenClue() async {
+    if (_foundWords.contains(_level.goldenWord)) {
+      HapticFeedback.selectionClick();
+      _showToast(
+        'جواب سرنخ («${_level.goldenWord}») رو قبلاً پیدا کردی! ✅',
+        const Color(0xFF0F766E),
+      );
+      return;
+    }
     if (_clueRevealed) {
       _showMascotReaction(
         '💡 سرنخ کلمه طلایی: ${_level.goldenClue}',
@@ -325,6 +337,36 @@ class _GameScreenState extends State<GameScreen> {
     setState(() {});
 
     final isFinal = _levelId >= widget.bundle.levels.length;
+    final isChapterEnd = _levelId % 20 == 0 || isFinal;
+
+    if (isChapterEnd) {
+      final chapterRewardClaimed =
+          await widget.storage.claimChapterReward(_chapter.id);
+      if (!mounted) return;
+      final nextChapter =
+          isFinal ? null : widget.bundle.chapterForLevel(_levelId + 1);
+      final goNextChapter = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => ChapterCompleteScreen(
+            completedChapter: _chapter,
+            nextChapter: nextChapter,
+            levelRewardCoins: _level.rewardCoins,
+            chapterBonusCoins: widget.storage.chapterRewardCoins(_chapter.id),
+            chapterBonusKeys: widget.storage.chapterRewardKeys(_chapter.id),
+            chapterRewardNewlyClaimed: chapterRewardClaimed,
+            nextLevelId: _levelId + 1,
+          ),
+        ),
+      );
+      if (!mounted) return;
+      if (goNextChapter == true && !isFinal) {
+        setState(() => _loadLevel(_levelId + 1));
+      } else {
+        Navigator.of(context).pop();
+      }
+      return;
+    }
+
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -624,14 +666,27 @@ class _GameScreenState extends State<GameScreen> {
                       Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _buildActionFab(
-                            icon: Icons.tips_and_updates_rounded,
-                            title: 'سرنخ',
-                            costLabel: _clueRevealed
-                                ? 'باز شد'
-                                : '${GameStorage.clueHintCost}',
-                            active: _clueRevealed,
-                            onTap: _buyGoldenClue,
+                          Builder(
+                            builder: (_) {
+                              final goldenFound =
+                                  _foundWords.contains(_level.goldenWord);
+                              return _buildActionFab(
+                                icon: goldenFound
+                                    ? Icons.check_circle_rounded
+                                    : Icons.tips_and_updates_rounded,
+                                title: 'سرنخ',
+                                costLabel: goldenFound
+                                    ? 'پیدا شد'
+                                    : (_clueRevealed
+                                        ? 'باز شد'
+                                        : '${GameStorage.clueHintCost}'),
+                                active: goldenFound || _clueRevealed,
+                                activeColor: goldenFound
+                                    ? const Color(0xFF16A34A)
+                                    : const Color(0xFFF59E0B),
+                                onTap: _buyGoldenClue,
+                              );
+                            },
                           ),
                           const SizedBox(height: 10),
                           _buildActionFab(
