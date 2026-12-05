@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/game_models.dart';
 import '../services/game_storage.dart';
+import '../widgets/coin_shop_sheet.dart';
+import '../widgets/extra_words_chest_dialog.dart';
 import '../widgets/khandayi_mascot.dart';
 import '../widgets/letter_wheel.dart';
 import '../widgets/word_grid.dart';
@@ -153,12 +155,15 @@ class _GameScreenState extends State<GameScreen> {
         await widget.storage.addKeys(1);
       }
       await _persistProgress();
+      final chestFull = widget.storage.canClaimExtraWordsChest;
       setState(() {});
       _showToast(
-        earnedKey
-            ? '🌟 کلمه اضافه «$word» (+۵ سکه و +۱ کلید 🔑!)'
-            : '🌟 کلمه اضافه «$word» (+۵ سکه)',
-        const Color(0xFFD97706),
+        chestFull
+            ? '🎁 صندوق کلمات اضافی پر شد! بزن روش جایزه‌تو بگیر!'
+            : earnedKey
+                ? '🌟 کلمه اضافه «$word» (+۵ سکه و +۱ کلید 🔑!)'
+                : '🌟 کلمه اضافه «$word» به صندوق رفت (+۵ سکه)',
+        chestFull ? const Color(0xFF16A34A) : const Color(0xFFD97706),
       );
       return;
     }
@@ -294,15 +299,13 @@ class _GameScreenState extends State<GameScreen> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ClipOval(
-              child: Image.asset(
-                'assets/images/khandayi_action.webp',
-                width: 92,
-                height: 92,
-                fit: BoxFit.cover,
-              ),
+            const AnimatedKhanDayiAvatar(
+              size: 132,
+              mood: KhanDayiMood.celebrate,
+              accentColor: Color(0xFFFBBF24),
+              showSparkles: true,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Text(
               isFinal ? 'تبریک استاد بزرگ! 🏆' : 'مرحله $_levelId حل شد! 🎉',
               style: const TextStyle(
@@ -468,28 +471,14 @@ class _GameScreenState extends State<GameScreen> {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 11, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF0B2536).withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: const Color(0xFFF59E0B)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.monetization_on_rounded,
-                                color: Color(0xFFFBBF24), size: 19),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${widget.storage.coins}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 14,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
+                      CoinShopPill(
+                        coins: widget.storage.coins,
+                        onTap: () => CoinShopSheet.show(
+                          context,
+                          storage: widget.storage,
+                          onCoinsChanged: () {
+                            if (mounted) setState(() {});
+                          },
                         ),
                       ),
                     ],
@@ -580,14 +569,15 @@ class _GameScreenState extends State<GameScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Left Column (RTL: Right side): Golden Clue (15) + Random Letter (25)
+                      // Right side (RTL): Golden Clue (15) + Random Letter (25)
                       Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _buildActionFab(
                             icon: Icons.tips_and_updates_rounded,
-                            label: _clueRevealed
-                                ? 'سرنخ'
+                            title: 'سرنخ',
+                            costLabel: _clueRevealed
+                                ? 'باز شد'
                                 : '${GameStorage.clueHintCost}',
                             active: _clueRevealed,
                             onTap: _buyGoldenClue,
@@ -595,7 +585,8 @@ class _GameScreenState extends State<GameScreen> {
                           const SizedBox(height: 10),
                           _buildActionFab(
                             icon: Icons.lightbulb_rounded,
-                            label: '${GameStorage.randomHintCost}',
+                            title: 'یک حرف',
+                            costLabel: '${GameStorage.randomHintCost}',
                             active: false,
                             onTap: _useRandomHint,
                           ),
@@ -621,12 +612,42 @@ class _GameScreenState extends State<GameScreen> {
 
                       const SizedBox(width: 6),
 
-                      // Right Hint (RTL: Left side): Target Cell (40 coins)
-                      _buildActionFab(
-                        icon: Icons.touch_app_rounded,
-                        label: '${GameStorage.targetHintCost}',
-                        active: _targetHintMode,
-                        onTap: _toggleTargetHintMode,
+                      // Left side (RTL): Extra Words Chest + Target Cell (40)
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildActionFab(
+                            icon: Icons.inventory_2_rounded,
+                            title: 'اضافی',
+                            costLabel:
+                                '${widget.storage.extraWordsChestCount}/${widget.storage.extraWordsChestTarget}',
+                            active: widget.storage.canClaimExtraWordsChest,
+                            activeColor: const Color(0xFF22C55E),
+                            onTap: () async {
+                              final claimed = await ExtraWordsChestDialog.show(
+                                context,
+                                storage: widget.storage,
+                                currentLevelBonusWords: _foundBonusWords,
+                              );
+                              if (!mounted) return;
+                              setState(() {});
+                              if (claimed > 0) {
+                                _showToast(
+                                  '🎉 +$claimed سکه از صندوق کلمات اضافی گرفتی!',
+                                  const Color(0xFF16A34A),
+                                );
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 10),
+                          _buildActionFab(
+                            icon: Icons.touch_app_rounded,
+                            title: 'انتخاب خانه',
+                            costLabel: '${GameStorage.targetHintCost}',
+                            active: _targetHintMode,
+                            onTap: _toggleTargetHintMode,
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -641,58 +662,77 @@ class _GameScreenState extends State<GameScreen> {
 
   Widget _buildActionFab({
     required IconData icon,
-    required String label,
+    required String title,
+    required String costLabel,
     required bool active,
+    Color activeColor = const Color(0xFFF59E0B),
     required VoidCallback onTap,
   }) {
     return GestureDetector(
       onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: active
-                  ? const Color(0xFFF59E0B)
-                  : const Color(0xFF0B2536).withValues(alpha: 0.88),
-              border: Border.all(
-                color: active ? Colors.white : const Color(0xFFF59E0B),
-                width: 2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.35),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
+      child: SizedBox(
+        width: 64,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: active
+                    ? activeColor
+                    : const Color(0xFF0B2536).withValues(alpha: 0.9),
+                border: Border.all(
+                  color: active ? Colors.white : const Color(0xFFF59E0B),
+                  width: 2,
                 ),
-              ],
-            ),
-            child: Icon(
-              icon,
-              color: active ? const Color(0xFF1E293B) : const Color(0xFFFBBF24),
-              size: 26,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.65),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFFFDE68A),
+                boxShadow: [
+                  BoxShadow(
+                    color: (active ? activeColor : Colors.black)
+                        .withValues(alpha: 0.4),
+                    blurRadius: active ? 12 : 8,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Icon(
+                icon,
+                color: active ? Colors.white : const Color(0xFFFBBF24),
+                size: 24,
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 3),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1.5),
+              decoration: BoxDecoration(
+                color: active
+                    ? activeColor.withValues(alpha: 0.9)
+                    : Colors.black.withValues(alpha: 0.68),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                costLabel,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  color: active ? Colors.white : const Color(0xFFFDE68A),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

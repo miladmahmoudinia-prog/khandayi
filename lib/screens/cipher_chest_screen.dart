@@ -209,13 +209,18 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
     if (guess == _secret) {
       HapticFeedback.heavyImpact();
       await widget.storage.incrementCipherSolved();
-      await widget.storage.addCoins(60);
-      await widget.storage.addPuzzlePieces(1);
+      final canEarn = widget.storage.canEarnCipherReward;
+      if (canEarn) {
+        await widget.storage.recordCipherReward();
+        await widget.storage.addCoins(35);
+        await widget.storage.addPuzzlePieces(1);
+      }
       if (!mounted) return;
       setState(() {
         _won = true;
-        _mascotMsg =
-            'ایول! قفل صندوقچه باز شد! 🎉 +۶۰ سکه و +۱ تکه پازل عمارت گرفتی!';
+        _mascotMsg = canEarn
+            ? 'ایول! قفل صندوقچه باز شد! 🎉 +۳۵ سکه و +۱ تکه پازل عمارت گرفتی!'
+            : 'ایول! قفل باز شد! 🎉 (سقف جایزه روزانه صندوقچه پر شده؛ فردا دوباره سکه و پازل می‌گیری!)';
       });
     } else if (_guesses.length >= _maxAttempts) {
       HapticFeedback.vibrate();

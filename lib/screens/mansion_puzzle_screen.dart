@@ -181,7 +181,9 @@ class _MansionPuzzleScreenState extends State<MansionPuzzleScreen> {
                       ),
                     ],
                   ),
-                  child: GridView.builder(
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: GridView.builder(
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: 3,
@@ -236,6 +238,7 @@ class _MansionPuzzleScreenState extends State<MansionPuzzleScreen> {
                       );
                     },
                   ),
+                  ),
                 ),
               ),
 
@@ -281,20 +284,29 @@ class _PuzzleSlice extends StatelessWidget {
   Widget build(BuildContext context) {
     final row = tileIndex ~/ 3;
     final col = tileIndex % 3;
-    // Align values: -1.0, 0.0, 1.0
-    final alignX = col == 0 ? -1.0 : (col == 1 ? 0.0 : 1.0);
-    final alignY = row == 0 ? -1.0 : (row == 1 ? 0.0 : 1.0);
 
-    return ClipRect(
-      child: Align(
-        alignment: Alignment(alignX, alignY),
-        widthFactor: 1 / 3,
-        heightFactor: 1 / 3,
-        child: Image.asset(
-          'assets/images/puzzle_mansion.webp',
-          fit: BoxFit.cover,
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final h = constraints.maxHeight;
+        return ClipRect(
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              Positioned(
+                left: -col * w,
+                top: -row * h,
+                width: w * 3,
+                height: h * 3,
+                child: Image.asset(
+                  'assets/images/puzzle_mansion.webp',
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

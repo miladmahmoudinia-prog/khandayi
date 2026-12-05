@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/game_models.dart';
 import '../services/game_storage.dart';
+import '../widgets/coin_shop_sheet.dart';
 import 'game_screen.dart';
 
 class ChaptersScreen extends StatefulWidget {
@@ -44,6 +45,23 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         centerTitle: true,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Center(
+              child: CoinShopPill(
+                coins: widget.storage.coins,
+                onTap: () => CoinShopSheet.show(
+                  context,
+                  storage: widget.storage,
+                  onCoinsChanged: () {
+                    if (mounted) setState(() {});
+                  },
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
       body: ListView.builder(
         padding: const EdgeInsets.all(16),

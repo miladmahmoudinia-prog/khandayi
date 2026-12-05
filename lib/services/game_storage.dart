@@ -6,6 +6,8 @@ class GameStorage {
   static const _kKeys = 'kd_keys';
   static const _kHighestUnlocked = 'kd_highest_unlocked';
   static const _kBonusCount = 'kd_bonus_count';
+  static const _kExtraChestCount = 'kd_extra_chest_count';
+  static const _kExtraChestTier = 'kd_extra_chest_tier';
   static const _kLastDailyClaim = 'kd_last_daily_claim';
   static const _kWheelFreeDate = 'kd_wheel_free_date';
   static const _kWheelAdDate = 'kd_wheel_ad_date';
@@ -209,7 +211,32 @@ class GameStorage {
   Future<int> incrementBonusWords() async {
     final next = bonusWordCount + 1;
     await _prefs.setInt(_kBonusCount, next);
+    final chestNext = extraWordsChestCount + 1;
+    await _prefs.setInt(_kExtraChestCount, chestNext);
     return next;
+  }
+
+  // ---- Extra Words Treasure Chest (10 -> 20 -> 30 -> 40... words) ----
+  int get extraWordsChestCount => _prefs.getInt(_kExtraChestCount) ?? 0;
+
+  int get extraWordsChestTier => _prefs.getInt(_kExtraChestTier) ?? 0;
+
+  /// Target starts at 10 and increases by +10 after each claimed chest.
+  int get extraWordsChestTarget => (extraWordsChestTier + 1) * 10;
+
+  /// Reward starts at 50 coins and increases by +25 coins every tier.
+  int get extraWordsChestReward => 50 + (extraWordsChestTier * 25);
+
+  bool get canClaimExtraWordsChest =>
+      extraWordsChestCount >= extraWordsChestTarget;
+
+  Future<int> claimExtraWordsChest() async {
+    if (!canClaimExtraWordsChest) return 0;
+    final reward = extraWordsChestReward;
+    await addCoins(reward);
+    await _prefs.setInt(_kExtraChestCount, 0);
+    await _prefs.setInt(_kExtraChestTier, extraWordsChestTier + 1);
+    return reward;
   }
 
   bool canClaimDailyReward() {

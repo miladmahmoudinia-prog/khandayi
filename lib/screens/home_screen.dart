@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/game_models.dart';
 import '../models/minigame_models.dart';
 import '../services/game_storage.dart';
+import '../widgets/coin_shop_sheet.dart';
 import '../widgets/daily_wheel_dialog.dart';
 import '../widgets/game_animations.dart';
 import '../widgets/khandayi_mascot.dart';
@@ -101,84 +102,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showShopSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF0F2C3F),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 44,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'صندوقچه سکه خان‌دایی',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFFFBBF24),
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'آماده اتصال به درگاه پرداخت کافه‌بازار / مایکت در نسخه انتشار',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white70, fontSize: 13),
-              ),
-              const SizedBox(height: 18),
-              _shopPackTile('کیسه کوچک سکه', '۱۵۰ سکه', '۱۹,۰۰۰ تومان'),
-              _shopPackTile('صندوقچه نقره‌ای', '۵۰۰ سکه', '۴۹,۰۰۰ تومان'),
-              _shopPackTile('گنجینه خان‌دایی', '۱,۵۰۰ سکه', '۹۹,۰۰۰ تومان'),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _shopPackTile(String title, String coins, String price) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.monetization_on_rounded, color: Color(0xFFFBBF24), size: 30),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                Text(coins, style: const TextStyle(color: Color(0xFFFDE68A), fontSize: 13)),
-              ],
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0F766E),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(price, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-          ),
-        ],
-      ),
+    CoinShopSheet.show(
+      context,
+      storage: widget.storage,
+      onCoinsChanged: _refresh,
     );
   }
 
@@ -221,29 +148,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Row(
                         children: [
-                          GestureDetector(
+                          Container(
                             key: _coinBadgeKey,
-                            onTap: _showShopSheet,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF0B2536)
-                                    .withValues(alpha: 0.85),
-                                borderRadius: BorderRadius.circular(30),
-                                border: Border.all(
-                                    color: const Color(0xFFF59E0B), width: 1.5),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.monetization_on_rounded,
-                                      color: Color(0xFFFBBF24), size: 20),
-                                  const SizedBox(width: 5),
-                                  AnimatedCoinCounter(
-                                    value: widget.storage.coins,
-                                  ),
-                                ],
-                              ),
+                            child: CoinShopPill(
+                              coins: widget.storage.coins,
+                              onTap: _showShopSheet,
                             ),
                           ),
                           const SizedBox(width: 8),

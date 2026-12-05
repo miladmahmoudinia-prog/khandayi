@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/minigame_models.dart';
 import '../services/game_storage.dart';
+import '../widgets/coin_shop_sheet.dart';
 import '../widgets/khandayi_mascot.dart';
 
 /// Extensible hub ("عمارت خان‌دایی") displaying all locked & unlocked nested mini-games.
@@ -95,7 +96,7 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Stats Row: Keys, Puzzle Pieces, Coins
+          // Stats Row: Keys, Unlocked Rooms, Coins (tappable -> Coin Shop)
           Row(
             children: [
               Expanded(
@@ -109,19 +110,28 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: _statCard(
-                  icon: Icons.extension_rounded,
-                  label: 'تکه پازل',
-                  value: '${widget.storage.puzzlePieces}/۹',
+                  icon: Icons.meeting_room_rounded,
+                  label: 'اتاق‌های باز',
+                  value: '$unlockedCount/${MiniGameRegistry.all.length}',
                   color: const Color(0xFF2EC4B6),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: _statCard(
-                  icon: Icons.monetization_on_rounded,
-                  label: 'سکه',
-                  value: '${widget.storage.coins}',
-                  color: const Color(0xFFF59E0B),
+                child: GestureDetector(
+                  onTap: () => CoinShopSheet.show(
+                    context,
+                    storage: widget.storage,
+                    onCoinsChanged: () {
+                      if (mounted) setState(() {});
+                    },
+                  ),
+                  child: _statCard(
+                    icon: Icons.monetization_on_rounded,
+                    label: 'سکه (+ فروشگاه)',
+                    value: '${widget.storage.coins}',
+                    color: const Color(0xFFF59E0B),
+                  ),
                 ),
               ),
             ],
