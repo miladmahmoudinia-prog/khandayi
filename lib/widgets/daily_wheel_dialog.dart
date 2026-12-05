@@ -227,9 +227,12 @@ class _DailyWheelDialogState extends State<DailyWheelDialog>
                 // Header
                 Row(
                   children: [
-                    const AnimatedKhanDayiAvatar(
+                    AnimatedKhanDayiAvatar(
                       size: 48,
-                      showSparkles: false,
+                      mood: _lastWon != null
+                          ? KhanDayiMood.celebrate
+                          : KhanDayiMood.welcome,
+                      showSparkles: _lastWon != null,
                     ),
                     const SizedBox(width: 10),
                     const Expanded(

@@ -4,11 +4,15 @@ import 'package:flutter/services.dart';
 
 enum KhanDayiMood { welcome, celebrate, clue, unlock }
 
-/// Standalone animated Khan-Dayi portrait with live breathing (squash & stretch),
-/// gentle floating sway, glowing pulsing halo, and tap-to-bounce reaction.
+/// Standalone animated Khan-Dayi portrait with mood-aware motion:
+/// - welcome: gentle float + breathing + warm sway
+/// - celebrate: energetic joyful hop + excited wiggle + fast sparkles
+/// - clue: curious thinking tilt + gentle nod
+/// - unlock: mystical levitation + purple aura pulse
 class AnimatedKhanDayiAvatar extends StatefulWidget {
   final double size;
   final Color accentColor;
+  final KhanDayiMood mood;
   final VoidCallback? onTap;
   final bool showSparkles;
 
@@ -16,6 +20,7 @@ class AnimatedKhanDayiAvatar extends StatefulWidget {
     super.key,
     this.size = 128,
     this.accentColor = const Color(0xFFFBBF24),
+    this.mood = KhanDayiMood.welcome,
     this.onTap,
     this.showSparkles = true,
   });
@@ -63,11 +68,42 @@ class _AnimatedKhanDayiAvatarState extends State<AnimatedKhanDayiAvatar>
         animation: Listenable.merge([_idleCtrl, _bounceCtrl]),
         builder: (context, child) {
           final t = _idleCtrl.value * math.pi * 2;
-          final floatY = math.sin(t) * 4.5;
-          final tilt = math.sin(t * 0.5) * 0.035;
-          final breathX = 1.0 + math.sin(t) * 0.022;
-          final breathY = 1.0 - math.sin(t) * 0.022;
-          final glow = 0.35 + (math.sin(t) + 1) * 0.14;
+          double floatY;
+          double tilt;
+          double breathX;
+          double breathY;
+          double glow;
+
+          switch (widget.mood) {
+            case KhanDayiMood.celebrate:
+              // Joyful energetic hop + excited wiggle
+              floatY = -math.sin(t * 2).abs() * 10.0;
+              tilt = math.sin(t * 2) * 0.085;
+              breathX = 1.0 + math.sin(t * 2) * 0.045;
+              breathY = 1.0 - math.sin(t * 2) * 0.045;
+              glow = 0.45 + (math.sin(t * 2) + 1) * 0.2;
+            case KhanDayiMood.clue:
+              // Curious thinking tilt + gentle nod
+              floatY = math.sin(t) * 2.5;
+              tilt = 0.06 + math.sin(t) * 0.04;
+              breathX = 1.0 + math.sin(t) * 0.015;
+              breathY = 1.0 - math.sin(t) * 0.015;
+              glow = 0.35 + (math.sin(t) + 1) * 0.16;
+            case KhanDayiMood.unlock:
+              // Mystical levitation + strong aura pulse
+              floatY = math.sin(t * 1.5) * 7.0;
+              tilt = math.sin(t) * 0.05;
+              breathX = 1.0 + math.sin(t * 1.5) * 0.035;
+              breathY = 1.0 + math.sin(t * 1.5) * 0.035;
+              glow = 0.5 + (math.sin(t * 2) + 1) * 0.22;
+            case KhanDayiMood.welcome:
+              // Warm breathing + gentle floating sway
+              floatY = math.sin(t) * 4.5;
+              tilt = math.sin(t * 0.5) * 0.035;
+              breathX = 1.0 + math.sin(t) * 0.022;
+              breathY = 1.0 - math.sin(t) * 0.022;
+              glow = 0.35 + (math.sin(t) + 1) * 0.14;
+          }
 
           final bt = _bounceCtrl.value;
           final bounceScale = bt == 0
@@ -221,6 +257,7 @@ class _KhanDayiMascotState extends State<KhanDayiMascot> {
                 AnimatedKhanDayiAvatar(
                   size: avatarSize,
                   accentColor: _accentColor,
+                  mood: widget.mood,
                   onTap: widget.onTap,
                   showSparkles: !widget.compact,
                 ),
