@@ -16,16 +16,58 @@ class MansionHubScreen extends StatefulWidget {
 class _MansionHubScreenState extends State<MansionHubScreen> {
   Future<void> _openMiniGame(MiniGameDefinition game) async {
     if (!game.isUnlocked(widget.storage)) {
-      final needed = game.requiredKeys - widget.storage.keys;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'برای باز کردن «${game.title}» هنوز $needed کلید 🔑 دیگه لازمه! کلمه‌های طلایی مراحل رو پیدا کن.',
+      if (widget.storage.keys >= game.requiredKeys) {
+        final confirm = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: const Color(0xFF0F2C3F),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: game.accentColor, width: 1.8),
+            ),
+            title: Text(
+              'باز کردن «${game.title}»',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            content: Text(
+              'با پرداخت ${game.requiredKeys} کلید 🔑 این اتاق برای همیشه باز می‌شه و دیگه هیچ‌وقت قفل نمی‌شه. بازش کنیم؟',
+              style: const TextStyle(color: Colors.white70),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('فعلاً نه'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: game.accentColor,
+                  foregroundColor: const Color(0xFF1E293B),
+                ),
+                child: Text('باز کردن (${game.requiredKeys} 🔑)'),
+              ),
+            ],
           ),
-          backgroundColor: const Color(0xFF475569),
-        ),
-      );
-      return;
+        );
+        if (confirm != true) return;
+        final ok = await widget.storage.unlockRoom(game.id, game.requiredKeys);
+        if (!ok || !mounted) return;
+        setState(() {});
+      } else {
+        final needed = game.requiredKeys - widget.storage.keys;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'برای باز کردن «${game.title}» هنوز $needed کلید 🔑 دیگه لازمه! در مراحل ویژه (هر ۳ مرحله یک‌بار) و با پیدا کردن هر ۳ کلمهٔ اضافه کلید بگیر.',
+            ),
+            backgroundColor: const Color(0xFF475569),
+          ),
+        );
+        return;
+      }
     }
 
     await Navigator.of(context).push(
@@ -87,10 +129,10 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
           const SizedBox(height: 16),
 
           KhanDayiMascot(
-            title: 'خوش اومدی به عمارت!',
+            title: 'تالار بازی‌های فکری',
             message: unlockedCount == 0
-                ? 'توی مراحل اصلی «کلمه‌ی طلایی» رو پیدا کن تا کلید 🔑 بگیری و درِ این اتاق‌های مرموز رو باز کنی!'
-                : 'تا الان $unlockedCount اتاق از ${MiniGameRegistry.all.length} اتاق رو باز کردی! هر کدوم دنیای خودش رو داره.',
+                ? 'در مراحل ویژه (هر ۳ مرحله یک‌بار) و با کشف هر ۳ کلمهٔ اضافه کلید 🔑 جمع کن تا این بازی‌های جدی و سخت باز بشن!'
+                : 'تا الان $unlockedCount بازی از ${MiniGameRegistry.all.length} بازیِ فکری رو باز کردی! کدوم چالش رو ادامه می‌دی؟',
             mood: unlockedCount > 0
                 ? KhanDayiMood.celebrate
                 : KhanDayiMood.unlock,
@@ -269,15 +311,23 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
                   decoration: BoxDecoration(
                     color: unlocked
                         ? game.accentColor
-                        : Colors.white.withValues(alpha: 0.08),
+                        : keys >= game.requiredKeys
+                            ? const Color(0xFFF59E0B)
+                            : Colors.white.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    unlocked ? 'ورود ←' : '${game.requiredKeys} 🔑',
+                    unlocked
+                        ? 'ورود ←'
+                        : keys >= game.requiredKeys
+                            ? 'باز کردن 🔓'
+                            : '${game.requiredKeys} 🔑',
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 12.5,
-                      color: unlocked ? const Color(0xFF1E293B) : Colors.white70,
+                      color: (unlocked || keys >= game.requiredKeys)
+                          ? const Color(0xFF1E293B)
+                          : Colors.white70,
                     ),
                   ),
                 ),

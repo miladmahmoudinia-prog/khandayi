@@ -1,0 +1,550 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../services/game_storage.dart';
+
+class _ConnectionGroup {
+  final String title;
+  final List<String> words;
+  final Color color;
+
+  const _ConnectionGroup({
+    required this.title,
+    required this.words,
+    required this.color,
+  });
+}
+
+class _ConnectionPuzzle {
+  final String subtitle;
+  final List<_ConnectionGroup> groups;
+
+  const _ConnectionPuzzle({
+    required this.subtitle,
+    required this.groups,
+  });
+}
+
+/// «پیوندها» — الهام‌گرفته از NYT Connections:
+/// ۱۶ کلمه فارسی با تله‌های معنایی که باید در ۴ دستهٔ ۴تایی با حداکثر ۴ خطا گروه‌بندی شوند.
+class ConnectionsScreen extends StatefulWidget {
+  final GameStorage storage;
+
+  const ConnectionsScreen({super.key, required this.storage});
+
+  @override
+  State<ConnectionsScreen> createState() => _ConnectionsScreenState();
+}
+
+class _ConnectionsScreenState extends State<ConnectionsScreen> {
+  static const int _maxMistakes = 4;
+
+  static const List<_ConnectionPuzzle> _puzzles = [
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ کلمات چندمعنایی',
+      groups: [
+        _ConnectionGroup(
+          title: 'گربه‌سانان وحشی',
+          words: ['ببر', 'پلنگ', 'یوز', 'شیر'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'لبنیات سنتی',
+          words: ['ماست', 'پنیر', 'کشک', 'دوغ'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'ابزارهای لوله‌کشی',
+          words: ['فلکه', 'زانو', 'واشر', 'مهره'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'کلماتی که با «آب» ترکیب می‌شوند',
+          words: ['بند', 'شار', 'انبار', 'نما'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'فصل‌ها، شاعران و پنهان‌ها',
+      groups: [
+        _ConnectionGroup(
+          title: 'ماه‌های پاییز و زمستان',
+          words: ['مهر', 'آبان', 'آذر', 'دی'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'احساسات و عواطف',
+          words: ['عشق', 'امید', 'حسرت', 'خشم'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'شاعران کلاسیک ایران',
+          words: ['حافظ', 'سعدی', 'خیام', 'عطار'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'اشیای روی میز تحریر',
+          words: ['دوات', 'کاغذ', 'خط‌کش', 'قیچی'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ رنگ، سنگ و موسیقی',
+      groups: [
+        _ConnectionGroup(
+          title: 'سازهای سنتی ایرانی',
+          words: ['تار', 'سنتور', 'کمانچه', 'نی'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'سنگ‌های قیمتی',
+          words: ['فیروزه', 'عقیق', 'یاقوت', 'زمرد'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'واحدهای زمان',
+          words: ['قرن', 'دهه', 'فصل', 'هفته'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «شب» می‌آیند',
+          words: ['بو', 'نم', 'چراغ', 'تاب'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ خوراکی، شهر و ضرب‌المثل',
+      groups: [
+        _ConnectionGroup(
+          title: 'ادویه‌ها و چاشنی‌ها',
+          words: ['سیر', 'فلفل', 'زردچوبه', 'دارچین'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'انواع سفر و حرکت',
+          words: ['کوچ', 'سفر', 'گذر', 'هجرت'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'بخش‌های یک کتاب',
+          words: ['جلد', 'فصل', 'فهرست', 'مقدمه'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'مهره‌های شطرنج',
+          words: ['شاه', 'وزیر', 'رخ', 'فیل'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ طبیعت و نجوم',
+      groups: [
+        _ConnectionGroup(
+          title: 'سیاره‌های منظومه شمسی',
+          words: ['عطارد', 'زهره', 'مریخ', 'زحل'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'پدیده‌های جوی',
+          words: ['تگرگ', 'مه', 'رعد', 'بوران'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'درختان مثمر',
+          words: ['انار', 'گردو', 'بادام', 'انجیر'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'کلماتی که با «دل» ترکیب می‌شوند',
+          words: ['تنگ', 'خوش', 'سوز', 'نشین'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+  ];
+
+  late int _puzzleIndex;
+  final List<_ConnectionGroup> _solvedGroups = [];
+  List<String> _remainingWords = [];
+  final Set<String> _selected = {};
+  int _mistakesLeft = _maxMistakes;
+  String? _feedback;
+  bool _isGameOver = false;
+
+  _ConnectionPuzzle get _puzzle => _puzzles[_puzzleIndex % _puzzles.length];
+
+  @override
+  void initState() {
+    super.initState();
+    _puzzleIndex = widget.storage.connectionsSolvedCount;
+    _initPuzzle();
+  }
+
+  void _initPuzzle() {
+    _solvedGroups.clear();
+    _selected.clear();
+    _mistakesLeft = _maxMistakes;
+    _feedback = null;
+    _isGameOver = false;
+    _remainingWords = [
+      for (final g in _puzzle.groups) ...g.words,
+    ]..shuffle(math.Random(_puzzleIndex + 42));
+  }
+
+  void _toggleWord(String word) {
+    if (_isGameOver) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (_selected.contains(word)) {
+        _selected.remove(word);
+      } else if (_selected.length < 4) {
+        _selected.add(word);
+      }
+      _feedback = null;
+    });
+  }
+
+  void _shuffleRemaining() {
+    if (_isGameOver) return;
+    HapticFeedback.lightImpact();
+    setState(() {
+      _remainingWords.shuffle();
+    });
+  }
+
+  Future<void> _submitSelection() async {
+    if (_selected.length != 4 || _isGameOver) return;
+
+    // Check if matches any unsolved group
+    _ConnectionGroup? matched;
+    bool oneAway = false;
+
+    for (final group in _puzzle.groups) {
+      if (_solvedGroups.contains(group)) continue;
+      final overlap = _selected.intersection(group.words.toSet()).length;
+      if (overlap == 4) {
+        matched = group;
+        break;
+      } else if (overlap == 3) {
+        oneAway = true;
+      }
+    }
+
+    if (matched != null) {
+      HapticFeedback.mediumImpact();
+      setState(() {
+        _solvedGroups.add(matched!);
+        _remainingWords.removeWhere((w) => matched!.words.contains(w));
+        _selected.clear();
+        _feedback = 'آفرین! دستهٔ «${matched.title}» کشف شد ✨';
+      });
+
+      if (_solvedGroups.length == _puzzle.groups.length) {
+        HapticFeedback.heavyImpact();
+        final solved = await widget.storage.incrementConnectionsSolved();
+        await widget.storage.addCoins(100);
+        final earnedKey = solved % 2 == 0;
+        if (earnedKey) {
+          await widget.storage.addKeys(1);
+        }
+        if (!mounted) return;
+        setState(() {
+          _isGameOver = true;
+          _feedback = earnedKey
+              ? 'فوق‌العاده! هر ۴ پیوند کشف شد (+۱۰۰ سکه و +۱ کلید 🔑)'
+              : 'عالی! هر ۴ پیوند کشف شد (+۱۰۰ سکه)';
+        });
+      }
+      return;
+    }
+
+    // Wrong guess
+    HapticFeedback.vibrate();
+    setState(() {
+      _mistakesLeft--;
+      if (_mistakesLeft <= 0) {
+        _isGameOver = true;
+        // Reveal remaining groups
+        for (final g in _puzzle.groups) {
+          if (!_solvedGroups.contains(g)) {
+            _solvedGroups.add(g);
+          }
+        }
+        _remainingWords.clear();
+        _selected.clear();
+        _feedback = 'فرصت خطا تمام شد! دسته‌های درست نمایش داده شدند.';
+      } else {
+        _feedback = oneAway
+            ? 'خیلی نزدیک بودی! فقط یکی اشتباهه 👀'
+            : 'این ۴ کلمه پیوند مشترکی ندارند!';
+      }
+    });
+  }
+
+  void _nextPuzzle() {
+    setState(() {
+      _puzzleIndex = _mistakesLeft > 0
+          ? widget.storage.connectionsSolvedCount
+          : _puzzleIndex + 1;
+      _initPuzzle();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: const Color(0xFF071A26),
+        appBar: AppBar(
+          backgroundColor: const Color(0xFF0B2536),
+          title: Text(
+            'پیوندها • مرحله ${_puzzleIndex + 1}',
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          centerTitle: true,
+        ),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                Text(
+                  '۴ گروه ۴تایی با ارتباط پنهان بساز (${_puzzle.subtitle})',
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // Mistakes indicator
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'فرصت خطا: ',
+                      style: TextStyle(color: Colors.white60, fontSize: 12.5),
+                    ),
+                    ...List.generate(_maxMistakes, (i) {
+                      final active = i < _mistakesLeft;
+                      return Container(
+                        width: 12,
+                        height: 12,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: active
+                              ? const Color(0xFFF59E0B)
+                              : Colors.white12,
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+
+                if (_feedback != null)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(top: 10),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F2C3F),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: const Color(0xFFFBBF24).withValues(alpha: 0.6),
+                      ),
+                    ),
+                    child: Text(
+                      _feedback!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+
+                const SizedBox(height: 12),
+
+                // Solved Groups Banners
+                for (final group in _solvedGroups)
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: group.color.withValues(alpha: 0.22),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: group.color, width: 1.5),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          group.title,
+                          style: TextStyle(
+                            color: group.color,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          group.words.join('  •  '),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                // Remaining 4-column grid
+                if (_remainingWords.isNotEmpty)
+                  Expanded(
+                    child: GridView.builder(
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 4,
+                        crossAxisSpacing: 8,
+                        mainAxisSpacing: 8,
+                        childAspectRatio: 1.22,
+                      ),
+                      itemCount: _remainingWords.length,
+                      itemBuilder: (context, idx) {
+                        final word = _remainingWords[idx];
+                        final isSelected = _selected.contains(word);
+                        return GestureDetector(
+                          onTap: () => _toggleWord(word),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 160),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? const Color(0xFFF59E0B)
+                                  : const Color(0xFF0F2C3F),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: isSelected
+                                    ? const Color(0xFFFDE68A)
+                                    : Colors.white24,
+                                width: isSelected ? 2 : 1.2,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                word,
+                                style: TextStyle(
+                                  color: isSelected
+                                      ? const Color(0xFF0F172A)
+                                      : Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  )
+                else
+                  const Spacer(),
+
+                // Action Buttons
+                if (_isGameOver)
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: _nextPuzzle,
+                      icon: const Icon(Icons.arrow_forward_rounded),
+                      label: const Text(
+                        'مرحلهٔ بعدی پیوندها',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF14B8A6),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Row(
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _shuffleRemaining,
+                        icon: const Icon(Icons.shuffle_rounded, size: 18),
+                        label: const Text('بُر زدن'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white70,
+                          side: const BorderSide(color: Colors.white24),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton(
+                        onPressed: _selected.isEmpty
+                            ? null
+                            : () => setState(() => _selected.clear()),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white70,
+                          side: const BorderSide(color: Colors.white24),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 14, vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text('لغو انتخاب'),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed:
+                              _selected.length == 4 ? _submitSelection : null,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF14B8A6),
+                            foregroundColor: Colors.white,
+                            disabledBackgroundColor: Colors.white12,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: Text(
+                            'ثبت دسته (${_selected.length}/۴)',
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

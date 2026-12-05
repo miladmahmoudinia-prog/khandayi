@@ -116,21 +116,22 @@ class _GameScreenState extends State<GameScreen> {
       });
       await _persistProgress();
 
-      if (word == _level.goldenWord) {
+      // Keys are only awarded on milestone levels (every 3rd level), not every level
+      final isKeyMilestoneLevel = _levelId % 3 == 0;
+      if (isKeyMilestoneLevel && word == _level.goldenWord) {
         final claimed = await widget.storage.claimGoldenWord(_levelId);
-        if (mounted) {
+        if (mounted && claimed) {
           setState(() {
             _mascotMood = KhanDayiMood.celebrate;
-            _mascotReaction = claimed
-                ? 'کلمه‌ی طلایی «$word» رو پیدا کردی! 🎉 +۱ کلید عمارت 🔑 و +۱۰ سکه گرفتی!'
-                : 'آفرین! کلمه‌ی طلایی «$word» درسته ✨';
+            _mascotReaction =
+                'آفرین! کلمه‌ی کلیدی این مرحلهٔ ویژه («$word») رو پیدا کردی: +۱ کلید 🔑 و +۱۰ سکه!';
           });
         }
       }
 
       if (_foundWords.length == _level.words.length) {
         await _handleLevelCompleted();
-      } else if (word != _level.goldenWord) {
+      } else if (!(isKeyMilestoneLevel && word == _level.goldenWord)) {
         _showToast('آفرین! «$word» درسته ✨', const Color(0xFF0F766E));
       }
       return;
@@ -145,11 +146,20 @@ class _GameScreenState extends State<GameScreen> {
       setState(() {
         _foundBonusWords.add(word);
       });
-      await widget.storage.incrementBonusWords();
+      final totalBonus = await widget.storage.incrementBonusWords();
       await widget.storage.addCoins(5);
+      final earnedKey = totalBonus % 3 == 0;
+      if (earnedKey) {
+        await widget.storage.addKeys(1);
+      }
       await _persistProgress();
       setState(() {});
-      _showToast('🌟 کلمه اضافه «$word» (+۵ سکه)', const Color(0xFFD97706));
+      _showToast(
+        earnedKey
+            ? '🌟 کلمه اضافه «$word» (+۵ سکه و +۱ کلید 🔑!)'
+            : '🌟 کلمه اضافه «$word» (+۵ سکه)',
+        const Color(0xFFD97706),
+      );
       return;
     }
 

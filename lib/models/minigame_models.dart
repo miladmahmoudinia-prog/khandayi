@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import '../services/game_storage.dart';
-import '../screens/cipher_chest_screen.dart';
-import '../screens/mansion_puzzle_screen.dart';
-import '../screens/proverb_rush_screen.dart';
-import '../screens/word_search_screen.dart';
+import '../screens/saadi_wordle_screen.dart';
+import '../screens/connections_screen.dart';
+import '../screens/codeword_screen.dart';
 
-/// Extensible definition for any nested mini-game inside Khan-Dayi's Mansion.
-/// To add a new game in the future, simply append a new MiniGameDefinition to [MiniGameRegistry.all].
+/// Extensible definition for any nested game inside Khan-Dayi's Mansion.
 class MiniGameDefinition {
   final String id;
   final String title;
@@ -28,50 +26,40 @@ class MiniGameDefinition {
     required this.builder,
   });
 
-  bool isUnlocked(GameStorage storage) => storage.keys >= requiredKeys;
+  bool isUnlocked(GameStorage storage) => storage.isRoomUnlocked(id);
 }
 
 class MiniGameRegistry {
   static final List<MiniGameDefinition> all = [
     MiniGameDefinition(
-      id: 'cipher_chest',
-      title: 'صندوقچه رمز خان‌دایی',
-      subtitle: 'کدشکنی ۴ حرفی با سرنخ رنگی (سبک Wordle فارسی)',
-      rewardLabel: '+۶۰ سکه و +۱ تکه پازل 🧩',
-      icon: Icons.lock_open_rounded,
+      id: 'saadi_wordle',
+      title: 'سعدی (Wordle فارسی)',
+      subtitle: 'حدس کلمهٔ ۵ حرفی ادبی در ۶ تلاش • همراه با حالت سخت',
+      rewardLabel: '+۸۰ سکه در هر مرحله و +۱ کلید هر ۳ برد 🔑',
+      icon: Icons.auto_stories_rounded,
+      accentColor: const Color(0xFF14B8A6),
+      requiredKeys: 10,
+      builder: (storage) => SaadiWordleScreen(storage: storage),
+    ),
+    MiniGameDefinition(
+      id: 'connections',
+      title: 'پیوندها (۴×۴ تله‌دار)',
+      subtitle: 'دسته‌بندی ۱۶ کلمه در ۴ گروه با تله‌های معنایی (حداکثر ۴ خطا)',
+      rewardLabel: '+۱۰۰ سکه در هر مرحله و +۱ کلید هر ۲ برد 🔑',
+      icon: Icons.hub_rounded,
       accentColor: const Color(0xFFF59E0B),
-      requiredKeys: 2,
-      builder: (storage) => CipherChestScreen(storage: storage),
+      requiredKeys: 20,
+      builder: (storage) => ConnectionsScreen(storage: storage),
     ),
     MiniGameDefinition(
-      id: 'mansion_puzzle',
-      title: 'تابلوی گمشده عمارت',
-      subtitle: 'پازل تصویری ۳×۳ از حیاط جادویی خان‌دایی',
-      rewardLabel: '+۱۵۰ سکه و نشان طلایی 🏆',
-      icon: Icons.extension_rounded,
-      accentColor: const Color(0xFF2EC4B6),
-      requiredKeys: 4,
-      builder: (storage) => MansionPuzzleScreen(storage: storage),
-    ),
-    MiniGameDefinition(
-      id: 'proverb_rush',
-      title: 'ضرب‌المثل شکسته ⚡',
-      subtitle: 'چالش سرعتی ۴۵ ثانیه‌ای مرتب‌سازی ضرب‌المثل‌های ایرانی',
-      rewardLabel: '+سکه و کلید طلایی 🔑',
-      icon: Icons.bolt_rounded,
+      id: 'codeword',
+      title: 'جدول رمزی (Codeword)',
+      subtitle: 'رمزگشایی جدول متقاطع بدون سرنخ متنی؛ هر عدد یک حرف یکتا',
+      rewardLabel: '+۱۲۰ سکه و +۱ کلید در هر جدول 🔑',
+      icon: Icons.grid_4x4_rounded,
       accentColor: const Color(0xFFA855F7),
-      requiredKeys: 6,
-      builder: (storage) => ProverbRushScreen(storage: storage),
-    ),
-    MiniGameDefinition(
-      id: 'word_search',
-      title: 'جست‌وجوی کلمات 🔍',
-      subtitle: 'پیدا کردن کلمات پنهان با کشیدن مسیر افقی، عمودی و مورب',
-      rewardLabel: '+۵۰ سکه و +۱ کلید طلایی 🔑',
-      icon: Icons.grid_on_rounded,
-      accentColor: const Color(0xFF38BDF8),
-      requiredKeys: 8,
-      builder: (storage) => WordSearchScreen(storage: storage),
+      requiredKeys: 35,
+      builder: (storage) => CodewordScreen(storage: storage),
     ),
   ];
 }

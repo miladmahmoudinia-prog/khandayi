@@ -15,6 +15,10 @@ class GameStorage {
   static const _kPuzzleCompleted = 'kd_puzzle_completed';
   static const _kProverbBest = 'kd_proverb_best';
   static const _kWordSearchSolved = 'kd_word_search_solved';
+  static const _kUnlockedRooms = 'kd_unlocked_rooms';
+  static const _kSaadiSolved = 'kd_saadi_solved';
+  static const _kConnectionsSolved = 'kd_connections_solved';
+  static const _kCodewordSolved = 'kd_codeword_solved';
 
   static const int initialCoins = 120;
   static const int clueHintCost = 15;
@@ -50,6 +54,48 @@ class GameStorage {
   Future<int> addKeys(int delta) async {
     final next = (keys + delta).clamp(0, 9999);
     await _prefs.setInt(_kKeys, next);
+    return next;
+  }
+
+  // ---- Permanent Room Unlocks ----
+  Set<String> get unlockedRooms {
+    final list = _prefs.getStringList(_kUnlockedRooms) ?? const [];
+    return list.toSet();
+  }
+
+  bool isRoomUnlocked(String roomId) => unlockedRooms.contains(roomId);
+
+  Future<bool> unlockRoom(String roomId, int cost) async {
+    if (isRoomUnlocked(roomId)) return true;
+    if (keys < cost) return false;
+    await addKeys(-cost);
+    final set = unlockedRooms..add(roomId);
+    await _prefs.setStringList(_kUnlockedRooms, set.toList());
+    return true;
+  }
+
+  // ---- Adult Word Games Progress ----
+  int get saadiSolvedCount => _prefs.getInt(_kSaadiSolved) ?? 0;
+
+  Future<int> incrementSaadiSolved() async {
+    final next = saadiSolvedCount + 1;
+    await _prefs.setInt(_kSaadiSolved, next);
+    return next;
+  }
+
+  int get connectionsSolvedCount => _prefs.getInt(_kConnectionsSolved) ?? 0;
+
+  Future<int> incrementConnectionsSolved() async {
+    final next = connectionsSolvedCount + 1;
+    await _prefs.setInt(_kConnectionsSolved, next);
+    return next;
+  }
+
+  int get codewordSolvedCount => _prefs.getInt(_kCodewordSolved) ?? 0;
+
+  Future<int> incrementCodewordSolved() async {
+    final next = codewordSolvedCount + 1;
+    await _prefs.setInt(_kCodewordSolved, next);
     return next;
   }
 
