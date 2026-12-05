@@ -11,6 +11,8 @@ jobs:
   build-android:
     name: Analyze, Test & Build APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -67,3 +69,24 @@ jobs:
             build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
             build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           retention-days: 30
+
+      - name: Prepare Release APKs
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p release-apks
+          cp build/app/outputs/flutter-apk/app-release.apk release-apks/khandayi-universal.apk
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk release-apks/khandayi-arm64-v8a.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk release-apks/khandayi-armeabi-v7a.apk
+
+      - name: Publish APKs to GitHub Release (direct download, no zip)
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "KhanDayi Latest APK"
+          body: "آخرین نسخهٔ APK خان‌دایی (دانلود مستقیم بدون زیپ). برای اکثر گوشی‌های جدید `khandayi-arm64-v8a.apk` یا نسخهٔ عمومی `khandayi-universal.apk` را نصب کنید."
+          make_latest: true
+          files: |
+            release-apks/khandayi-universal.apk
+            release-apks/khandayi-arm64-v8a.apk
+            release-apks/khandayi-armeabi-v7a.apk
