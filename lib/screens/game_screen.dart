@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -43,11 +44,40 @@ class _GameScreenState extends State<GameScreen> {
   bool _clueRevealed = false;
   String? _mascotReaction;
   KhanDayiMood _mascotMood = KhanDayiMood.clue;
+  Timer? _mascotReactionTimer;
 
   @override
   void initState() {
     super.initState();
     _loadLevel(widget.initialLevelId);
+  }
+
+  @override
+  void dispose() {
+    _mascotReactionTimer?.cancel();
+    super.dispose();
+  }
+
+  void _showMascotReaction(
+    String message,
+    KhanDayiMood mood, {
+    Duration duration = const Duration(seconds: 10),
+  }) {
+    _mascotReactionTimer?.cancel();
+    setState(() {
+      _mascotMood = mood;
+      _mascotReaction = message;
+    });
+    _mascotReactionTimer = Timer(duration, () {
+      if (mounted) {
+        setState(() => _mascotReaction = null);
+      }
+    });
+  }
+
+  void _dismissMascotReaction() {
+    _mascotReactionTimer?.cancel();
+    setState(() => _mascotReaction = null);
   }
 
   void _loadLevel(int id) {
@@ -61,6 +91,7 @@ class _GameScreenState extends State<GameScreen> {
     _previewWord = '';
     _targetHintMode = false;
     _clueRevealed = false;
+    _mascotReactionTimer?.cancel();
     _mascotReaction = null;
 
     final saved = widget.storage.loadLevelProgress(_levelId);
@@ -99,8 +130,14 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _shuffleLetters() {
+    if (_wheelLetters.length <= 1) return;
+    final rng = math.Random();
+    final previous = _wheelLetters.join();
     setState(() {
-      _wheelLetters.shuffle(math.Random());
+      for (int attempt = 0; attempt < 6; attempt++) {
+        _wheelLetters.shuffle(rng);
+        if (_wheelLetters.join() != previous) break;
+      }
     });
   }
 
@@ -123,11 +160,10 @@ class _GameScreenState extends State<GameScreen> {
       if (isKeyMilestoneLevel && word == _level.goldenWord) {
         final claimed = await widget.storage.claimGoldenWord(_levelId);
         if (mounted && claimed) {
-          setState(() {
-            _mascotMood = KhanDayiMood.celebrate;
-            _mascotReaction =
-                'آفرین! کلمه‌ی کلیدی این مرحلهٔ ویژه («$word») رو پیدا کردی: +۱ کلید 🔑 و +۱۰ سکه!';
-          });
+          _showMascotReaction(
+            'آفرین! کلمه‌ی کلیدی این مرحلهٔ ویژه («$word») رو پیدا کردی: +۱ کلید 🔑 و +۱۰ سکه!',
+            KhanDayiMood.celebrate,
+          );
         }
       }
 
@@ -174,10 +210,10 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<void> _buyGoldenClue() async {
     if (_clueRevealed) {
-      setState(() {
-        _mascotMood = KhanDayiMood.clue;
-        _mascotReaction = '💡 سرنخ کلمه طلایی: ${_level.goldenClue}';
-      });
+      _showMascotReaction(
+        '💡 سرنخ کلمه طلایی: ${_level.goldenClue}',
+        KhanDayiMood.clue,
+      );
       return;
     }
     if (widget.storage.coins < GameStorage.clueHintCost) {
@@ -191,9 +227,11 @@ class _GameScreenState extends State<GameScreen> {
     if (!mounted) return;
     setState(() {
       _clueRevealed = true;
-      _mascotMood = KhanDayiMood.clue;
-      _mascotReaction = '💡 سرنخ کلمه طلایی: ${_level.goldenClue}';
     });
+    _showMascotReaction(
+      '💡 سرنخ کلمه طلایی: ${_level.goldenClue}',
+      KhanDayiMood.clue,
+    );
   }
 
   Future<void> _useRandomHint() async {
@@ -485,20 +523,33 @@ class _GameScreenState extends State<GameScreen> {
                   ),
                 ),
 
-                // Animated Khan-Dayi Reaction / Clue Banner
-                if (_mascotReaction != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
-                    child: KhanDayiMascot(
-                      compact: true,
-                      title: _mascotMood == KhanDayiMood.celebrate
-                          ? 'خان‌دایی ذوق کرد!'
-                          : 'سرنخ خان‌دایی',
-                      message: _mascotReaction!,
-                      mood: _mascotMood,
-                      onTap: () => setState(() => _mascotReaction = null),
+                // Animated Khan-Dayi Reaction / Clue Banner (auto-hides after 10s)
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  transitionBuilder: (child, anim) => FadeTransition(
+                    opacity: anim,
+                    child: SizeTransition(
+                      sizeFactor: anim,
+                      axisAlignment: -1.0,
+                      child: child,
                     ),
                   ),
+                  child: _mascotReaction != null
+                      ? Padding(
+                          key: ValueKey(_mascotReaction),
+                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+                          child: KhanDayiMascot(
+                            compact: true,
+                            title: _mascotMood == KhanDayiMood.celebrate
+                                ? 'خان‌دایی ذوق کرد!'
+                                : 'سرنخ خان‌دایی',
+                            message: _mascotReaction!,
+                            mood: _mascotMood,
+                            onTap: _dismissMascotReaction,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
 
                 // Word Grid
                 Expanded(
@@ -601,6 +652,7 @@ class _GameScreenState extends State<GameScreen> {
                           fit: BoxFit.scaleDown,
                           child: LetterWheel(
                             letters: _wheelLetters,
+                            chapterId: _chapter.id,
                             accentColor: const Color(0xFFF59E0B),
                             onSelectionChanged: (w) =>
                                 setState(() => _previewWord = w),
