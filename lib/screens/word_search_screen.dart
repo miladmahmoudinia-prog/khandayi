@@ -44,9 +44,9 @@ class WordSearchScreen extends StatefulWidget {
 }
 
 class _WordSearchScreenState extends State<WordSearchScreen> {
-  static const int _gridSize = 7;
+  static const int _gridSize = 12;
   static const int _hintCost = 15;
-  static const int _roundRewardCoins = 50;
+  static const int _roundRewardCoins = 60;
 
   static const List<String> _fillerLetters = [
     'ا', 'ب', 'پ', 'ت', 'ج', 'چ', 'ح', 'خ', 'د', 'ر', 'ز', 'س',
@@ -60,41 +60,56 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
     Color(0xFF38BDF8),
     Color(0xFFFB7185),
     Color(0xFF4ADE80),
-    Color(0xFFF97316),
   ];
 
   static const List<_WordSearchPack> _packs = [
     _WordSearchPack(
-      theme: 'طبیعت ایران',
-      words: ['باران', 'درخت', 'جنگل', 'کوه', 'چشمه', 'نسیم'],
+      theme: 'شاعران ایرانی',
+      words: ['فردوسی', 'سعدی', 'حافظ', 'مولوی'],
     ),
     _WordSearchPack(
-      theme: 'خوراکی‌های سنتی',
-      words: ['انار', 'خرما', 'پسته', 'عسل', 'نبات', 'شربت'],
+      theme: 'بازیکنان فوتبال',
+      words: ['رونالدو', 'مسی', 'دایی', 'نیمار'],
     ),
     _WordSearchPack(
-      theme: 'عمارت خان‌دایی',
-      words: ['ایوان', 'حیاط', 'پنجره', 'چراغ', 'فرش', 'کاشی'],
+      theme: 'شهرهای ایران',
+      words: ['شیراز', 'اصفهان', 'تبریز', 'تهران'],
     ),
     _WordSearchPack(
-      theme: 'آسمان و شب',
-      words: ['ستاره', 'مهتاب', 'خورشید', 'شفق', 'ابر', 'شهاب'],
+      theme: 'میوه‌های خوشمزه',
+      words: ['انار', 'گیلاس', 'هلو', 'پرتقال'],
     ),
     _WordSearchPack(
-      theme: 'باغ و گلستان',
-      words: ['نرگس', 'یاس', 'لاله', 'بنفشه', 'شاخه', 'شبنم'],
+      theme: 'حیوانات وحشی',
+      words: ['شیر', 'پلنگ', 'گرگ', 'عقاب'],
     ),
     _WordSearchPack(
-      theme: 'دریا و سفر',
-      words: ['ساحل', 'کشتی', 'موج', 'صدف', 'جزیره', 'قایق'],
+      theme: 'غذاهای ایرانی',
+      words: ['کباب', 'فسنجان', 'قرمه', 'آش'],
     ),
     _WordSearchPack(
-      theme: 'هنر و موسیقی',
-      words: ['سنتور', 'تار', 'آواز', 'نقاش', 'قلم', 'دفتر'],
+      theme: 'سازهای موسیقی',
+      words: ['سنتور', 'کمانچه', 'تار', 'ویولن'],
     ),
     _WordSearchPack(
-      theme: 'گنجینه مرموز',
-      words: ['کلید', 'صندوق', 'نقشه', 'الماس', 'طلا', 'یاقوت'],
+      theme: 'ورزش‌های پرطرفدار',
+      words: ['فوتبال', 'کشتی', 'والیبال', 'شنا'],
+    ),
+    _WordSearchPack(
+      theme: 'سیارات و فضا',
+      words: ['مریخ', 'زهره', 'مشتری', 'کیهان'],
+    ),
+    _WordSearchPack(
+      theme: 'گل‌های زیبا',
+      words: ['نرگس', 'لاله', 'شقایق', 'یاس'],
+    ),
+    _WordSearchPack(
+      theme: 'رنگ‌های شاد',
+      words: ['فیروزه', 'بنفش', 'نارنجی', 'طلایی'],
+    ),
+    _WordSearchPack(
+      theme: 'گنجینه عمارت',
+      words: ['الماس', 'یاقوت', 'صندوق', 'کلید'],
     ),
   ];
 
@@ -467,7 +482,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0B2536),
         title: const Text(
-          'جست‌وجوی کلمات',
+          'حروف گمشده',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         centerTitle: true,
@@ -519,9 +534,70 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
                 mood: _roundCompleted
                     ? KhanDayiMood.celebrate
                     : KhanDayiMood.clue,
-                title: 'موضوع: ${_currentPack.theme} (دور ${_roundIndex + 1})',
+                title: 'موضوع: ${_currentPack.theme} (مرحله ${_roundIndex + 1})',
                 message:
-                    'انگشتت رو افقی، عمودی یا مورب روی حروف بکش! ($foundCount از $totalCount پیدا شده)',
+                    'اسم‌های پنهان مربوط به «${_currentPack.theme}» رو توی جدول پیدا کن و بکش! ($foundCount از $totalCount)',
+              ),
+              const SizedBox(height: 12),
+
+              // Hidden Word Slots (fill in as you discover them in the grid!)
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: _placedWords.map((placed) {
+                  final found = _foundWordCells.containsKey(placed.word);
+                  final accent =
+                      _foundWordColors[placed.word] ?? const Color(0xFF2EC4B6);
+                  final chars = placed.word.split('');
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: found
+                          ? accent.withValues(alpha: 0.16)
+                          : const Color(0xFF0F2C3F),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: found ? accent : Colors.white12,
+                        width: found ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: chars.map((ch) {
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 220),
+                          width: 24,
+                          height: 26,
+                          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: found
+                                ? accent.withValues(alpha: 0.28)
+                                : const Color(0xFF071A26),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: found
+                                  ? accent
+                                  : Colors.white.withValues(alpha: 0.18),
+                            ),
+                          ),
+                          child: Text(
+                            found ? ch : '',
+                            style: TextStyle(
+                              color: found ? Colors.white : Colors.transparent,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  );
+                }).toList(),
               ),
               const SizedBox(height: 12),
 
@@ -661,7 +737,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
                                               color: isSelected
                                                   ? const Color(0xFF071A26)
                                                   : Colors.white,
-                                              fontSize: 20,
+                                              fontSize: 14.5,
                                               fontWeight: FontWeight.w800,
                                             ),
                                           ),
@@ -678,57 +754,6 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-
-              // Target Words Chips
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.center,
-                children: _placedWords.map((placed) {
-                  final found = _foundWordCells.containsKey(placed.word);
-                  final accent =
-                      _foundWordColors[placed.word] ?? const Color(0xFF2EC4B6);
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: found
-                          ? accent.withValues(alpha: 0.22)
-                          : const Color(0xFF0F2C3F),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: found ? accent : Colors.white12,
-                        width: found ? 1.5 : 1,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (found) ...[
-                          Icon(Icons.check_circle_rounded,
-                              color: accent, size: 16),
-                          const SizedBox(width: 5),
-                        ],
-                        Text(
-                          placed.word,
-                          style: TextStyle(
-                            color: found ? accent : Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
-                            decoration: found
-                                ? TextDecoration.lineThrough
-                                : TextDecoration.none,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
               ),
             ],
           ),

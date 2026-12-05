@@ -188,21 +188,15 @@ class _GameScreenState extends State<GameScreen> {
       setState(() {
         _foundBonusWords.add(word);
       });
-      final totalBonus = await widget.storage.incrementBonusWords();
-      await widget.storage.addCoins(5);
-      final earnedKey = totalBonus % 3 == 0;
-      if (earnedKey) {
-        await widget.storage.addKeys(1);
-      }
+      await widget.storage.incrementBonusWords();
       await _persistProgress();
       final chestFull = widget.storage.canClaimExtraWordsChest;
+      final progress = widget.storage.extraWordsChestProgress;
       setState(() {});
       _showToast(
         chestFull
             ? '🎁 صندوق کلمات اضافی پر شد! بزن روش جایزه‌تو بگیر!'
-            : earnedKey
-                ? '🌟 کلمه اضافه «$word» (+۵ سکه و +۱ کلید 🔑!)'
-                : '🌟 کلمه اضافه «$word» به صندوق رفت (+۵ سکه)',
+            : '🌟 کلمه اضافه «$word» به صندوق رفت ($progress/${GameStorage.extraWordsChestTarget})',
         chestFull ? const Color(0xFF16A34A) : const Color(0xFFD97706),
       );
       return;

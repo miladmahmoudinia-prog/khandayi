@@ -33,30 +33,36 @@ class AnimatedKhanDayiAvatar extends StatefulWidget {
 }
 
 class _AnimatedKhanDayiAvatarState extends State<AnimatedKhanDayiAvatar>
-    with TickerProviderStateMixin {
-  late final AnimationController _idleCtrl;
-  late final AnimationController _bounceCtrl;
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _reactionCtrl;
   bool _tapCelebrating = false;
   Timer? _tapTimer;
 
   @override
   void initState() {
     super.initState();
-    _idleCtrl = AnimationController(
+    _reactionCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2400),
-    )..repeat();
-    _bounceCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 480),
+      duration: const Duration(milliseconds: 520),
     );
+    // Play a single purposeful entrance motion only for active reaction moods.
+    if (widget.mood != KhanDayiMood.welcome) {
+      _reactionCtrl.forward(from: 0);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant AnimatedKhanDayiAvatar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.mood != widget.mood) {
+      _reactionCtrl.forward(from: 0);
+    }
   }
 
   @override
   void dispose() {
     _tapTimer?.cancel();
-    _idleCtrl.dispose();
-    _bounceCtrl.dispose();
+    _reactionCtrl.dispose();
     super.dispose();
   }
 
@@ -76,7 +82,7 @@ class _AnimatedKhanDayiAvatarState extends State<AnimatedKhanDayiAvatar>
 
   void _handleTap() {
     HapticFeedback.selectionClick();
-    _bounceCtrl.forward(from: 0);
+    _reactionCtrl.forward(from: 0);
     _tapTimer?.cancel();
     setState(() => _tapCelebrating = true);
     _tapTimer = Timer(const Duration(milliseconds: 1100), () {
@@ -94,60 +100,47 @@ class _AnimatedKhanDayiAvatarState extends State<AnimatedKhanDayiAvatar>
     return GestureDetector(
       onTap: _handleTap,
       child: AnimatedBuilder(
-        animation: Listenable.merge([_idleCtrl, _bounceCtrl]),
+        animation: _reactionCtrl,
         builder: (context, child) {
-          final t = _idleCtrl.value * math.pi * 2;
-          double floatY;
-          double tilt;
-          double breathX;
-          double breathY;
-          double glow;
+          // One-shot purposeful reaction curve: settles completely still at rest (v = 0 or 1).
+          final v = _reactionCtrl.value;
+          final pulse = math.sin(v * math.pi);
+
+          double offsetY = 0;
+          double tilt = 0;
+          double scale = 1.0;
 
           switch (activeMood) {
             case KhanDayiMood.celebrate:
-              floatY = -math.sin(t * 2).abs() * 7.0;
-              tilt = math.sin(t * 2) * 0.055;
-              breathX = 1.0 + math.sin(t * 2) * 0.035;
-              breathY = 1.0 - math.sin(t * 2) * 0.035;
-              glow = 0.42 + (math.sin(t * 2) + 1) * 0.16;
+              // Crisp thumbs-up victory pop
+              offsetY = -pulse * 6.0;
+              tilt = -pulse * 0.04;
+              scale = 1.0 + pulse * 0.08;
             case KhanDayiMood.coins:
-              floatY = math.sin(t) * 3.5;
-              tilt = math.sin(t * 0.7) * 0.03;
-              breathX = 1.0 + math.sin(t) * 0.02;
-              breathY = 1.0 - math.sin(t) * 0.02;
-              glow = 0.40 + (math.sin(t * 1.5) + 1) * 0.14;
+              // Presenting coins lift
+              offsetY = -pulse * 4.0;
+              scale = 1.0 + pulse * 0.06;
             case KhanDayiMood.clue:
-              floatY = math.sin(t) * 2.0;
-              tilt = 0.03 + math.sin(t) * 0.025;
-              breathX = 1.0 + math.sin(t) * 0.015;
-              breathY = 1.0 - math.sin(t) * 0.015;
-              glow = 0.30 + (math.sin(t) + 1) * 0.12;
+              // Subtle thoughtful tilt
+              tilt = pulse * 0.045;
+              scale = 1.0 + pulse * 0.03;
             case KhanDayiMood.unlock:
-              floatY = math.sin(t * 1.4) * 5.0;
-              tilt = math.sin(t) * 0.035;
-              breathX = 1.0 + math.sin(t * 1.4) * 0.025;
-              breathY = 1.0 + math.sin(t * 1.4) * 0.025;
-              glow = 0.45 + (math.sin(t * 2) + 1) * 0.18;
+              // Key unlock pop
+              offsetY = -pulse * 5.0;
+              scale = 1.0 + pulse * 0.07;
             case KhanDayiMood.welcome:
-              floatY = math.sin(t) * 3.0;
-              tilt = math.sin(t * 0.5) * 0.025;
-              breathX = 1.0 + math.sin(t) * 0.018;
-              breathY = 1.0 - math.sin(t) * 0.018;
-              glow = 0.30 + (math.sin(t) + 1) * 0.12;
+              // Calm & still at rest
+              offsetY = 0;
+              tilt = 0;
+              scale = 1.0;
           }
 
-          final bt = _bounceCtrl.value;
-          final bounceScale = bt == 0
-              ? 1.0
-              : 1.0 + math.sin(bt * math.pi) * 0.12 * (1 - bt * 0.4);
-
           return Transform.translate(
-            offset: Offset(0, floatY),
+            offset: Offset(0, offsetY),
             child: Transform.rotate(
               angle: tilt,
               child: Transform.scale(
-                scaleX: breathX * bounceScale,
-                scaleY: breathY * bounceScale,
+                scale: scale,
                 child: SizedBox(
                   width: widget.size,
                   height: widget.size,
@@ -155,7 +148,7 @@ class _AnimatedKhanDayiAvatarState extends State<AnimatedKhanDayiAvatar>
                     clipBehavior: Clip.none,
                     alignment: Alignment.center,
                     children: [
-                      // Soft transparent radial aura behind the character (no white box!)
+                      // Soft transparent radial aura behind the character
                       Container(
                         width: widget.size * 0.78,
                         height: widget.size * 0.78,
@@ -163,16 +156,16 @@ class _AnimatedKhanDayiAvatarState extends State<AnimatedKhanDayiAvatar>
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: widget.accentColor.withValues(alpha: glow),
-                              blurRadius: widget.size * 0.32,
-                              spreadRadius: widget.size * 0.04,
+                              color: widget.accentColor.withValues(alpha: 0.30),
+                              blurRadius: widget.size * 0.30,
+                              spreadRadius: widget.size * 0.03,
                             ),
                           ],
                         ),
                       ),
                       // Smooth pose switcher
                       AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 280),
+                        duration: const Duration(milliseconds: 260),
                         switchInCurve: Curves.easeOutBack,
                         switchOutCurve: Curves.easeIn,
                         child: Image.asset(
@@ -183,18 +176,17 @@ class _AnimatedKhanDayiAvatarState extends State<AnimatedKhanDayiAvatar>
                           fit: BoxFit.contain,
                         ),
                       ),
-                      if (widget.showSparkles)
+                      if (widget.showSparkles &&
+                          (activeMood == KhanDayiMood.celebrate ||
+                              activeMood == KhanDayiMood.coins ||
+                              activeMood == KhanDayiMood.unlock))
                         Positioned(
                           top: 2,
                           right: 4,
-                          child: Opacity(
-                            opacity:
-                                (0.4 + 0.6 * math.sin(t).abs()).clamp(0, 1),
-                            child: Icon(
-                              Icons.auto_awesome_rounded,
-                              size: widget.size * 0.18,
-                              color: const Color(0xFFFEF08A),
-                            ),
+                          child: Icon(
+                            Icons.auto_awesome_rounded,
+                            size: widget.size * 0.18,
+                            color: const Color(0xFFFEF08A),
                           ),
                         ),
                     ],
