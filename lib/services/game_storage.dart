@@ -7,6 +7,9 @@ class GameStorage {
   static const _kHighestUnlocked = 'kd_highest_unlocked';
   static const _kBonusCount = 'kd_bonus_count';
   static const _kLastDailyClaim = 'kd_last_daily_claim';
+  static const _kWheelFreeDate = 'kd_wheel_free_date';
+  static const _kWheelAdDate = 'kd_wheel_ad_date';
+  static const _kWheelAdCount = 'kd_wheel_ad_count';
   static const _kLevelStatePrefix = 'kd_level_state_';
   static const _kGoldenClaimed = 'kd_golden_claimed';
   static const _kCipherSolved = 'kd_cipher_solved';
@@ -25,6 +28,7 @@ class GameStorage {
   static const int randomHintCost = 25;
   static const int targetHintCost = 40;
   static const int dailyRewardCoins = 40;
+  static const int maxAdSpinsPerDay = 2;
 
   final SharedPreferences _prefs;
 
@@ -209,16 +213,44 @@ class GameStorage {
   }
 
   bool canClaimDailyReward() {
-    final last = _prefs.getString(_kLastDailyClaim);
-    if (last == null) return true;
-    final today = _todayKey();
-    return last != today;
+    return hasAnyDailySpin;
   }
 
   Future<bool> claimDailyReward() async {
-    if (!canClaimDailyReward()) return false;
-    await _prefs.setString(_kLastDailyClaim, _todayKey());
+    if (!hasFreeDailySpin) return false;
+    await consumeFreeDailySpin();
     await addCoins(dailyRewardCoins);
+    return true;
+  }
+
+  // ---- Daily Spin Wheel (1 Free + up to 2 Rewarded Ad Spins / day) ----
+  bool get hasFreeDailySpin {
+    final last = _prefs.getString(_kWheelFreeDate);
+    return last != _todayKey();
+  }
+
+  int get adSpinsUsedToday {
+    final last = _prefs.getString(_kWheelAdDate);
+    if (last != _todayKey()) return 0;
+    return (_prefs.getInt(_kWheelAdCount) ?? 0).clamp(0, maxAdSpinsPerDay);
+  }
+
+  int get remainingAdSpinsToday =>
+      (maxAdSpinsPerDay - adSpinsUsedToday).clamp(0, maxAdSpinsPerDay);
+
+  bool get hasAnyDailySpin => hasFreeDailySpin || remainingAdSpinsToday > 0;
+
+  Future<void> consumeFreeDailySpin() async {
+    await _prefs.setString(_kWheelFreeDate, _todayKey());
+    await _prefs.setString(_kLastDailyClaim, _todayKey());
+  }
+
+  Future<bool> consumeAdDailySpin() async {
+    if (remainingAdSpinsToday <= 0) return false;
+    final today = _todayKey();
+    final nextCount = adSpinsUsedToday + 1;
+    await _prefs.setString(_kWheelAdDate, today);
+    await _prefs.setInt(_kWheelAdCount, nextCount);
     return true;
   }
 

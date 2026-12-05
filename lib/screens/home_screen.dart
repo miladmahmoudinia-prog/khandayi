@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../models/game_models.dart';
 import '../models/minigame_models.dart';
 import '../services/game_storage.dart';
+import '../widgets/daily_wheel_dialog.dart';
+import '../widgets/game_animations.dart';
+import '../widgets/khandayi_mascot.dart';
 import 'chapters_screen.dart';
 import 'game_screen.dart';
 import 'mansion_hub_screen.dart';
@@ -21,7 +24,16 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final GlobalKey _coinBadgeKey = GlobalKey();
+  final GlobalKey _keyBadgeKey = GlobalKey();
+
   void _refresh() => setState(() {});
+
+  Offset _centerOf(GlobalKey key, Offset fallback) {
+    final box = key.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return fallback;
+    return box.localToGlobal(box.size.center(Offset.zero));
+  }
 
   Future<void> _openLevel(int levelId) async {
     await Navigator.of(context).push(
@@ -58,19 +70,34 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _claimDaily() async {
-    final ok = await widget.storage.claimDailyReward();
+    final result = await DailyWheelDialog.show(
+      context,
+      storage: widget.storage,
+    );
     if (!mounted) return;
     _refresh();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          ok
-              ? '🎁 ${GameStorage.dailyRewardCoins} سکه جایزه روزانه به کیف پول اضافه شد!'
-              : 'جایزه امروزت رو قبلاً گرفتی! فردا دوباره سر بزن.',
-        ),
-        backgroundColor: ok ? const Color(0xFF0F766E) : const Color(0xFF475569),
-      ),
-    );
+    if (result != null &&
+        (result.totalCoinsWon > 0 || result.totalKeysWon > 0)) {
+      final size = MediaQuery.of(context).size;
+      final center = Offset(size.width / 2, size.height * 0.45);
+      if (result.totalCoinsWon > 0) {
+        CoinFlyOverlay.show(
+          context,
+          from: center,
+          to: _centerOf(_coinBadgeKey, const Offset(60, 48)),
+          coinCount: 14,
+        );
+      }
+      if (result.totalKeysWon > 0) {
+        CoinFlyOverlay.show(
+          context,
+          from: center,
+          to: _centerOf(_keyBadgeKey, const Offset(130, 48)),
+          coinCount: 6,
+          isKey: true,
+        );
+      }
+    }
   }
 
   void _showShopSheet() {
@@ -195,6 +222,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       Row(
                         children: [
                           GestureDetector(
+                            key: _coinBadgeKey,
                             onTap: _showShopSheet,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
@@ -211,13 +239,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   const Icon(Icons.monetization_on_rounded,
                                       color: Color(0xFFFBBF24), size: 20),
                                   const SizedBox(width: 5),
-                                  Text(
-                                    '${widget.storage.coins}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 15,
-                                      color: Colors.white,
-                                    ),
+                                  AnimatedCoinCounter(
+                                    value: widget.storage.coins,
                                   ),
                                 ],
                               ),
@@ -225,6 +248,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(width: 8),
                           GestureDetector(
+                            key: _keyBadgeKey,
                             onTap: _openMansion,
                             child: Container(
                               padding: const EdgeInsets.symmetric(
@@ -241,13 +265,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   const Icon(Icons.vpn_key_rounded,
                                       color: Color(0xFFFBBF24), size: 19),
                                   const SizedBox(width: 5),
-                                  Text(
-                                    '${widget.storage.keys}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 15,
-                                      color: Colors.white,
-                                    ),
+                                  AnimatedCoinCounter(
+                                    value: widget.storage.keys,
                                   ),
                                 ],
                               ),
@@ -255,30 +274,44 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ],
                       ),
-                      GestureDetector(
+                      BouncyButton(
                         onTap: _claimDaily,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
                           decoration: BoxDecoration(
                             color: canClaim
                                 ? const Color(0xFFF59E0B)
                                 : Colors.white.withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(30),
+                            boxShadow: canClaim
+                                ? [
+                                    BoxShadow(
+                                      color: const Color(0xFFF59E0B)
+                                          .withValues(alpha: 0.45),
+                                      blurRadius: 12,
+                                    ),
+                                  ]
+                                : null,
                           ),
                           child: Row(
                             children: [
                               Icon(
-                                Icons.card_giftcard_rounded,
-                                color: canClaim ? const Color(0xFF1E293B) : Colors.white70,
+                                Icons.casino_rounded,
+                                color: canClaim
+                                    ? const Color(0xFF1E293B)
+                                    : Colors.white70,
                                 size: 20,
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                canClaim ? 'جایزه روزانه' : 'دریافت شد',
+                                canClaim ? 'گردونه شانس' : 'تکمیل شد',
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
-                                  color: canClaim ? const Color(0xFF1E293B) : Colors.white70,
+                                  color: canClaim
+                                      ? const Color(0xFF1E293B)
+                                      : Colors.white70,
                                 ),
                               ),
                             ],
@@ -290,27 +323,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   const Spacer(flex: 2),
 
-                  // Mascot Portrait & Title
-                  Container(
-                    width: 126,
-                    height: 126,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFFFBBF24), width: 4),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFF59E0B).withValues(alpha: 0.45),
-                          blurRadius: 24,
-                          spreadRadius: 2,
-                        ),
-                      ],
-                    ),
-                    child: ClipOval(
-                      child: Image.asset(
-                        'assets/images/khandayi_action.webp',
-                        fit: BoxFit.cover,
-                      ),
-                    ),
+                  // Animated Mascot Portrait & Title
+                  AnimatedKhanDayiAvatar(
+                    size: 132,
+                    onTap: () => ConfettiBurstOverlay.show(context),
                   ),
                   const SizedBox(height: 14),
                   const Text(
