@@ -478,7 +478,7 @@ class _CelebrationConfettiPainter extends CustomPainter {
       } else {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
-            const Rect.fromCenter(center: Offset.zero, width: 8, height: 4.5),
+            Rect.fromCenter(center: Offset.zero, width: 8, height: 4.5),
             const Radius.circular(2),
           ),
           paint,

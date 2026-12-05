@@ -16,6 +16,8 @@ class GameStorage {
   static const _kGoldenClaimed = 'kd_golden_claimed';
   static const _kCipherSolved = 'kd_cipher_solved';
   static const _kCipherState = 'kd_cipher_state';
+  static const _kCipherRewardDate = 'kd_cipher_reward_date';
+  static const _kCipherRewardCount = 'kd_cipher_reward_count';
   static const _kPuzzlePieces = 'kd_puzzle_pieces';
   static const _kPuzzleCompleted = 'kd_puzzle_completed';
   static const _kProverbBest = 'kd_proverb_best';
@@ -32,6 +34,7 @@ class GameStorage {
   static const int targetHintCost = 40;
   static const int dailyRewardCoins = 40;
   static const int maxAdSpinsPerDay = 2;
+  static const int maxCipherRewardsPerDay = 3;
 
   final SharedPreferences _prefs;
 
@@ -177,6 +180,23 @@ class GameStorage {
 
   // ---- Mini-game 1: Cipher Chest (Wordle-like) ----
   int get cipherSolvedCount => _prefs.getInt(_kCipherSolved) ?? 0;
+
+  int get cipherRewardsEarnedToday {
+    final last = _prefs.getString(_kCipherRewardDate);
+    if (last != _todayKey()) return 0;
+    return (_prefs.getInt(_kCipherRewardCount) ?? 0)
+        .clamp(0, maxCipherRewardsPerDay);
+  }
+
+  bool get canEarnCipherReward =>
+      cipherRewardsEarnedToday < maxCipherRewardsPerDay;
+
+  Future<void> recordCipherReward() async {
+    final today = _todayKey();
+    final nextCount = cipherRewardsEarnedToday + 1;
+    await _prefs.setString(_kCipherRewardDate, today);
+    await _prefs.setInt(_kCipherRewardCount, nextCount);
+  }
 
   Future<int> incrementCipherSolved() async {
     final next = cipherSolvedCount + 1;
