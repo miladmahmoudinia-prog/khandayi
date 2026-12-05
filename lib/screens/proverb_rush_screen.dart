@@ -1,0 +1,342 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../services/game_storage.dart';
+import '../widgets/khandayi_mascot.dart';
+
+/// Fast-paced 45-second Iranian Proverb Ordering Challenge ("ضرب‌المثل شکسته").
+class ProverbRushScreen extends StatefulWidget {
+  final GameStorage storage;
+
+  const ProverbRushScreen({super.key, required this.storage});
+
+  @override
+  State<ProverbRushScreen> createState() => _ProverbRushScreenState();
+}
+
+class _ProverbRushScreenState extends State<ProverbRushScreen> {
+  static const List<List<String>> _proverbs = [
+    ['از', 'تو', 'حرکت', 'از', 'خدا', 'برکت'],
+    ['نابرده', 'رنج', 'گنج', 'میسر', 'نمی‌شود'],
+    ['جوجه', 'را', 'آخر', 'پاییز', 'می‌شمارند'],
+    ['سنگ', 'بزرگ', 'علامت', 'نزدن', 'است'],
+    ['کار', 'نیکو', 'کردن', 'از', 'پر', 'کردن', 'است'],
+    ['با', 'یک', 'گل', 'بهار', 'نمی‌شود'],
+    ['هر', 'که', 'بامش', 'بیش', 'برفش', 'بیشتر'],
+    ['قطره', 'قطره', 'جمع', 'گردد', 'وانگهی', 'دریا', 'شود'],
+    ['چراغی', 'که', 'به', 'خانه', 'رواست', 'به', 'مسجد', 'حرام', 'است'],
+    ['آب', 'که', 'از', 'سر', 'گذشت', 'چه', 'یک', 'وجب', 'چه', 'صد', 'وجب'],
+    ['دندان', 'اسب', 'پیشکشی', 'را', 'نمی‌شمارند'],
+    ['شنیدن', 'کی', 'بود', 'مانند', 'دیدن'],
+    ['کوه', 'به', 'کوه', 'نمی‌رسد', 'آدم', 'به', 'آدم', 'می‌رسد'],
+    ['در', 'دیزی', 'باز', 'است', 'حیای', 'گربه', 'کجا', 'رفته'],
+    ['مار', 'گزیده', 'از', 'ریسمان', 'سیاه', 'و', 'سفید', 'می‌ترسد'],
+  ];
+
+  Timer? _timer;
+  int _secondsLeft = 45;
+  int _score = 0;
+  int _combo = 0;
+  bool _running = false;
+  bool _finished = false;
+
+  late List<String> _targetWords;
+  late List<String> _poolWords;
+  final List<String> _pickedWords = [];
+  int _currentProverbIdx = 0;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _startGame() {
+    _timer?.cancel();
+    setState(() {
+      _secondsLeft = 45;
+      _score = 0;
+      _combo = 0;
+      _running = true;
+      _finished = false;
+      _currentProverbIdx = math.Random().nextInt(_proverbs.length);
+      _loadProverb();
+    });
+
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (!mounted) {
+        t.cancel();
+        return;
+      }
+      if (_secondsLeft <= 1) {
+        t.cancel();
+        _finishGame();
+      } else {
+        setState(() => _secondsLeft--);
+      }
+    });
+  }
+
+  void _loadProverb() {
+    _targetWords = List<String>.from(_proverbs[_currentProverbIdx]);
+    _poolWords = List<String>.from(_targetWords)..shuffle(math.Random());
+    _pickedWords.clear();
+  }
+
+  void _pickWord(int poolIndex) {
+    if (!_running || _finished) return;
+    final word = _poolWords[poolIndex];
+    final expected = _targetWords[_pickedWords.length];
+
+    if (word == expected) {
+      HapticFeedback.selectionClick();
+      setState(() {
+        _pickedWords.add(word);
+        _poolWords.removeAt(poolIndex);
+      });
+      if (_pickedWords.length == _targetWords.length) {
+        HapticFeedback.mediumImpact();
+        setState(() {
+          _combo++;
+          _score += 20 + (_combo * 5);
+          _secondsLeft = (_secondsLeft + 5).clamp(0, 60);
+          _currentProverbIdx = (_currentProverbIdx + 1) % _proverbs.length;
+          _loadProverb();
+        });
+      }
+    } else {
+      HapticFeedback.vibrate();
+      setState(() {
+        _combo = 0;
+      });
+    }
+  }
+
+  Future<void> _finishGame() async {
+    final earnedCoins = (_score ~/ 2).clamp(10, 120);
+    final earnedKey = _score >= 60 ? 1 : 0;
+    await widget.storage.addCoins(earnedCoins);
+    if (earnedKey > 0) {
+      await widget.storage.addKeys(earnedKey);
+    }
+    await widget.storage.updateProverbBestScore(_score);
+    if (!mounted) return;
+    setState(() {
+      _secondsLeft = 0;
+      _running = false;
+      _finished = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF071A26),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0B2536),
+        title: const Text(
+          'ضرب‌المثل شکسته ⚡',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              // Top HUD
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _hudPill(Icons.timer_rounded, '$_secondsLeft ثانیه',
+                      _secondsLeft <= 10 ? const Color(0xFFEF4444) : const Color(0xFF2EC4B6)),
+                  _hudPill(Icons.bolt_rounded, 'امتیاز: $_score', const Color(0xFFF59E0B)),
+                  _hudPill(Icons.emoji_events_rounded,
+                      'رکورد: ${widget.storage.proverbBestScore}', const Color(0xFFA855F7)),
+                ],
+              ),
+              const SizedBox(height: 14),
+
+              if (!_running && !_finished) ...[
+                const Spacer(),
+                const KhanDayiMascot(
+                  title: 'چالش سرعتی خان‌دایی!',
+                  message:
+                      'کلماتِ ضرب‌المثل‌های ایرانی به هم ریختن! توی ۴۵ ثانیه هر چی می‌تونی مرتبشون کن. امتیاز بالای ۶۰ یک کلید 🔑 هدیه داره!',
+                  mood: KhanDayiMood.welcome,
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 56,
+                  child: ElevatedButton.icon(
+                    onPressed: _startGame,
+                    icon: const Icon(Icons.play_arrow_rounded, size: 28),
+                    label: const Text(
+                      'شروع چالش!',
+                      style:
+                          TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFF59E0B),
+                      foregroundColor: const Color(0xFF1E293B),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    ),
+                  ),
+                ),
+                const Spacer(),
+              ] else if (_finished) ...[
+                const Spacer(),
+                KhanDayiMascot(
+                  title: 'وقت تموم شد! 🎉',
+                  message:
+                      'امتیازت شد $_score! +${(_score ~/ 2).clamp(10, 120)} سکه ${_score >= 60 ? 'و +۱ کلید طلایی 🔑 ' : ''}به دست آوردی!',
+                  mood: KhanDayiMood.celebrate,
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton.icon(
+                    onPressed: _startGame,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text(
+                      'دور بعدی!',
+                      style:
+                          TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF10B981),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                ),
+                const Spacer(),
+              ] else ...[
+                // Answer Box
+                Container(
+                  width: double.infinity,
+                  constraints: const BoxConstraints(minHeight: 110),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F2C3F),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: const Color(0xFF2EC4B6).withValues(alpha: 0.7),
+                      width: 1.8,
+                    ),
+                  ),
+                  child: _pickedWords.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'کلمات رو به ترتیب درست انتخاب کن...',
+                            style: TextStyle(color: Colors.white54, fontSize: 14),
+                          ),
+                        )
+                      : Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final w in _pickedWords)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF0F766E),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  w,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
+                const SizedBox(height: 24),
+
+                // Shuffled Word Pool
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (int i = 0; i < _poolWords.length; i++)
+                      GestureDetector(
+                        onTap: () => _pickWord(i),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF163A50),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: const Color(0xFFF59E0B),
+                              width: 1.5,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.3),
+                                blurRadius: 6,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Text(
+                            _poolWords[i],
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFFFFFBEB),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const Spacer(),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _hudPill(IconData icon, String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F2C3F),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.7)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: color, size: 17),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 12.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

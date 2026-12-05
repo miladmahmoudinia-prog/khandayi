@@ -3,12 +3,19 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class GameStorage {
   static const _kCoins = 'kd_coins';
+  static const _kKeys = 'kd_keys';
   static const _kHighestUnlocked = 'kd_highest_unlocked';
   static const _kBonusCount = 'kd_bonus_count';
   static const _kLastDailyClaim = 'kd_last_daily_claim';
   static const _kLevelStatePrefix = 'kd_level_state_';
+  static const _kGoldenClaimed = 'kd_golden_claimed';
+  static const _kCipherSolved = 'kd_cipher_solved';
+  static const _kPuzzlePieces = 'kd_puzzle_pieces';
+  static const _kPuzzleCompleted = 'kd_puzzle_completed';
+  static const _kProverbBest = 'kd_proverb_best';
 
   static const int initialCoins = 120;
+  static const int clueHintCost = 15;
   static const int randomHintCost = 25;
   static const int targetHintCost = 40;
   static const int dailyRewardCoins = 40;
@@ -22,6 +29,7 @@ class GameStorage {
     return GameStorage(prefs);
   }
 
+  // ---- Coins ----
   int get coins => _prefs.getInt(_kCoins) ?? initialCoins;
 
   Future<void> setCoins(int value) async {
@@ -34,6 +42,69 @@ class GameStorage {
     return next;
   }
 
+  // ---- Keys (Meta-game currency for unlocking nested games) ----
+  int get keys => _prefs.getInt(_kKeys) ?? 0;
+
+  Future<int> addKeys(int delta) async {
+    final next = (keys + delta).clamp(0, 9999);
+    await _prefs.setInt(_kKeys, next);
+    return next;
+  }
+
+  // ---- Golden Word tracking (1 key per level's golden word) ----
+  Set<int> get claimedGoldenLevels {
+    final list = _prefs.getStringList(_kGoldenClaimed) ?? const [];
+    return list.map((e) => int.tryParse(e)).whereType<int>().toSet();
+  }
+
+  bool isGoldenClaimed(int levelId) => claimedGoldenLevels.contains(levelId);
+
+  Future<bool> claimGoldenWord(int levelId) async {
+    if (isGoldenClaimed(levelId)) return false;
+    final set = claimedGoldenLevels..add(levelId);
+    await _prefs.setStringList(
+      _kGoldenClaimed,
+      set.map((e) => e.toString()).toList(),
+    );
+    await addKeys(1);
+    await addCoins(10);
+    return true;
+  }
+
+  // ---- Mini-game 1: Cipher Chest (Wordle-like) ----
+  int get cipherSolvedCount => _prefs.getInt(_kCipherSolved) ?? 0;
+
+  Future<int> incrementCipherSolved() async {
+    final next = cipherSolvedCount + 1;
+    await _prefs.setInt(_kCipherSolved, next);
+    return next;
+  }
+
+  // ---- Mini-game 2: Mansion 3x3 Art Puzzle ----
+  int get puzzlePieces => _prefs.getInt(_kPuzzlePieces) ?? 3;
+
+  Future<int> addPuzzlePieces(int delta) async {
+    final next = (puzzlePieces + delta).clamp(0, 9);
+    await _prefs.setInt(_kPuzzlePieces, next);
+    return next;
+  }
+
+  bool get isPuzzleCompleted => _prefs.getBool(_kPuzzleCompleted) ?? false;
+
+  Future<void> markPuzzleCompleted() async {
+    await _prefs.setBool(_kPuzzleCompleted, true);
+  }
+
+  // ---- Mini-game 3: Proverb Rush ----
+  int get proverbBestScore => _prefs.getInt(_kProverbBest) ?? 0;
+
+  Future<void> updateProverbBestScore(int score) async {
+    if (score > proverbBestScore) {
+      await _prefs.setInt(_kProverbBest, score);
+    }
+  }
+
+  // ---- Core Progression ----
   int get highestUnlockedLevel => _prefs.getInt(_kHighestUnlocked) ?? 1;
 
   Future<void> unlockUpTo(int levelId) async {

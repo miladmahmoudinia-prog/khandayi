@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/game_models.dart';
 import '../services/game_storage.dart';
+import '../widgets/khandayi_mascot.dart';
 import '../widgets/letter_wheel.dart';
 import '../widgets/word_grid.dart';
+import 'mansion_hub_screen.dart';
 
 class GameScreen extends StatefulWidget {
   final GameDataBundle bundle;
@@ -36,6 +38,9 @@ class _GameScreenState extends State<GameScreen> {
   String? _statusToast;
   Color _statusToastColor = const Color(0xFF0F766E);
   bool _targetHintMode = false;
+  bool _clueRevealed = false;
+  String? _mascotReaction;
+  KhanDayiMood _mascotMood = KhanDayiMood.clue;
 
   @override
   void initState() {
@@ -53,6 +58,8 @@ class _GameScreenState extends State<GameScreen> {
     _revealedCells.clear();
     _previewWord = '';
     _targetHintMode = false;
+    _clueRevealed = false;
+    _mascotReaction = null;
 
     final saved = widget.storage.loadLevelProgress(_levelId);
     if (saved['foundWords'] is List) {
@@ -109,9 +116,21 @@ class _GameScreenState extends State<GameScreen> {
       });
       await _persistProgress();
 
+      if (word == _level.goldenWord) {
+        final claimed = await widget.storage.claimGoldenWord(_levelId);
+        if (mounted) {
+          setState(() {
+            _mascotMood = KhanDayiMood.celebrate;
+            _mascotReaction = claimed
+                ? 'کلمه‌ی طلایی «$word» رو پیدا کردی! 🎉 +۱ کلید عمارت 🔑 و +۱۰ سکه گرفتی!'
+                : 'آفرین! کلمه‌ی طلایی «$word» درسته ✨';
+          });
+        }
+      }
+
       if (_foundWords.length == _level.words.length) {
         await _handleLevelCompleted();
-      } else {
+      } else if (word != _level.goldenWord) {
         _showToast('آفرین! «$word» درسته ✨', const Color(0xFF0F766E));
       }
       return;
@@ -136,6 +155,30 @@ class _GameScreenState extends State<GameScreen> {
 
     HapticFeedback.vibrate();
     _showToast('این کلمه تو جدول نیست!', const Color(0xFFDC2626));
+  }
+
+  Future<void> _buyGoldenClue() async {
+    if (_clueRevealed) {
+      setState(() {
+        _mascotMood = KhanDayiMood.clue;
+        _mascotReaction = '💡 سرنخ کلمه طلایی: ${_level.goldenClue}';
+      });
+      return;
+    }
+    if (widget.storage.coins < GameStorage.clueHintCost) {
+      _showToast(
+        'سکه کافی نداری! (${GameStorage.clueHintCost} سکه لازمه)',
+        const Color(0xFFDC2626),
+      );
+      return;
+    }
+    await widget.storage.addCoins(-GameStorage.clueHintCost);
+    if (!mounted) return;
+    setState(() {
+      _clueRevealed = true;
+      _mascotMood = KhanDayiMood.clue;
+      _mascotReaction = '💡 سرنخ کلمه طلایی: ${_level.goldenClue}';
+    });
   }
 
   Future<void> _useRandomHint() async {
@@ -243,9 +286,9 @@ class _GameScreenState extends State<GameScreen> {
           children: [
             ClipOval(
               child: Image.asset(
-                'assets/images/app_icon.png',
-                width: 84,
-                height: 84,
+                'assets/images/khandayi_action.webp',
+                width: 92,
+                height: 92,
                 fit: BoxFit.cover,
               ),
             ),
@@ -378,8 +421,46 @@ class _GameScreenState extends State<GameScreen> {
                           ],
                         ),
                       ),
+                      GestureDetector(
+                        onTap: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  MansionHubScreen(storage: widget.storage),
+                            ),
+                          );
+                          if (mounted) setState(() {});
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0B2536)
+                                .withValues(alpha: 0.85),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: const Color(0xFFA855F7)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.vpn_key_rounded,
+                                  color: Color(0xFFFBBF24), size: 18),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${widget.storage.keys}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 11, vertical: 6),
                         decoration: BoxDecoration(
                           color: const Color(0xFF0B2536).withValues(alpha: 0.85),
                           borderRadius: BorderRadius.circular(24),
@@ -388,13 +469,13 @@ class _GameScreenState extends State<GameScreen> {
                         child: Row(
                           children: [
                             const Icon(Icons.monetization_on_rounded,
-                                color: Color(0xFFFBBF24), size: 20),
-                            const SizedBox(width: 5),
+                                color: Color(0xFFFBBF24), size: 19),
+                            const SizedBox(width: 4),
                             Text(
                               '${widget.storage.coins}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
-                                fontSize: 15,
+                                fontSize: 14,
                                 color: Colors.white,
                               ),
                             ),
@@ -405,11 +486,27 @@ class _GameScreenState extends State<GameScreen> {
                   ),
                 ),
 
+                // Animated Khan-Dayi Reaction / Clue Banner
+                if (_mascotReaction != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+                    child: KhanDayiMascot(
+                      compact: true,
+                      title: _mascotMood == KhanDayiMood.celebrate
+                          ? 'خان‌دایی ذوق کرد!'
+                          : 'سرنخ خان‌دایی',
+                      message: _mascotReaction!,
+                      mood: _mascotMood,
+                      onTap: () => setState(() => _mascotReaction = null),
+                    ),
+                  ),
+
                 // Word Grid
                 Expanded(
                   flex: 5,
                   child: WordGrid(
                     words: _level.words,
+                    goldenWord: _level.goldenWord,
                     foundWords: _foundWords,
                     revealedCells: _revealedCells,
                     targetHintMode: _targetHintMode,
@@ -473,12 +570,26 @@ class _GameScreenState extends State<GameScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Left Hint: Random Letter (25 coins)
-                      _buildActionFab(
-                        icon: Icons.lightbulb_rounded,
-                        label: '${GameStorage.randomHintCost}',
-                        active: false,
-                        onTap: _useRandomHint,
+                      // Left Column: Golden Clue (15) + Random Letter (25)
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildActionFab(
+                            icon: Icons.tips_and_updates_rounded,
+                            label: _clueRevealed
+                                ? 'سرنخ'
+                                : '${GameStorage.clueHintCost}',
+                            active: _clueRevealed,
+                            onTap: _buyGoldenClue,
+                          ),
+                          const SizedBox(height: 10),
+                          _buildActionFab(
+                            icon: Icons.lightbulb_rounded,
+                            label: '${GameStorage.randomHintCost}',
+                            active: false,
+                            onTap: _useRandomHint,
+                          ),
+                        ],
                       ),
 
                       // Center Letter Wheel

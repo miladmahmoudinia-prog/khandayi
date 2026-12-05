@@ -1,0 +1,326 @@
+import 'package:flutter/material.dart';
+import '../models/minigame_models.dart';
+import '../services/game_storage.dart';
+import '../widgets/khandayi_mascot.dart';
+
+/// Extensible hub ("عمارت خان‌دایی") displaying all locked & unlocked nested mini-games.
+class MansionHubScreen extends StatefulWidget {
+  final GameStorage storage;
+
+  const MansionHubScreen({super.key, required this.storage});
+
+  @override
+  State<MansionHubScreen> createState() => _MansionHubScreenState();
+}
+
+class _MansionHubScreenState extends State<MansionHubScreen> {
+  Future<void> _openMiniGame(MiniGameDefinition game) async {
+    if (!game.isUnlocked(widget.storage)) {
+      final needed = game.requiredKeys - widget.storage.keys;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'برای باز کردن «${game.title}» هنوز $needed کلید 🔑 دیگه لازمه! کلمه‌های طلایی مراحل رو پیدا کن.',
+          ),
+          backgroundColor: const Color(0xFF475569),
+        ),
+      );
+      return;
+    }
+
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => game.builder(widget.storage)),
+    );
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final keys = widget.storage.keys;
+    final unlockedCount =
+        MiniGameRegistry.all.where((g) => g.isUnlocked(widget.storage)).length;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF071A26),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0B2536),
+        title: const Text(
+          'عمارت و اتاق‌های خان‌دایی',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        centerTitle: true,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          // Stats Row: Keys, Puzzle Pieces, Coins
+          Row(
+            children: [
+              Expanded(
+                child: _statCard(
+                  icon: Icons.vpn_key_rounded,
+                  label: 'کلیدها',
+                  value: '$keys',
+                  color: const Color(0xFFFBBF24),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _statCard(
+                  icon: Icons.extension_rounded,
+                  label: 'تکه پازل',
+                  value: '${widget.storage.puzzlePieces}/۹',
+                  color: const Color(0xFF2EC4B6),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _statCard(
+                  icon: Icons.monetization_on_rounded,
+                  label: 'سکه',
+                  value: '${widget.storage.coins}',
+                  color: const Color(0xFFF59E0B),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          KhanDayiMascot(
+            title: 'خوش اومدی به عمارت!',
+            message: unlockedCount == 0
+                ? 'توی مراحل اصلی «کلمه‌ی طلایی» رو پیدا کن تا کلید 🔑 بگیری و درِ این اتاق‌های مرموز رو باز کنی!'
+                : 'تا الان $unlockedCount اتاق از ${MiniGameRegistry.all.length} اتاق رو باز کردی! هر کدوم دنیای خودش رو داره.',
+            mood: unlockedCount > 0
+                ? KhanDayiMood.celebrate
+                : KhanDayiMood.unlock,
+          ),
+          const SizedBox(height: 18),
+
+          // Dynamic Mini-Game Cards from Registry
+          for (final game in MiniGameRegistry.all) _buildRoomCard(game),
+
+          // Future Expansion Teaser Card
+          Container(
+            margin: const EdgeInsets.only(top: 6, bottom: 20),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.auto_awesome_rounded,
+                    color: Colors.white38, size: 28),
+                SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'اتاق‌های بیشتر به زودی...',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
+                      Text(
+                        'عمارت خان‌دایی مدام با بازی‌ها و معماهای جدید گسترش پیدا می‌کنه!',
+                        style: TextStyle(color: Colors.white38, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statCard({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0F2C3F),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 17,
+            ),
+          ),
+          Text(
+            label,
+            style: const TextStyle(color: Colors.white60, fontSize: 11),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRoomCard(MiniGameDefinition game) {
+    final unlocked = game.isUnlocked(widget.storage);
+    final keys = widget.storage.keys;
+    final progress = (keys / game.requiredKeys).clamp(0.0, 1.0);
+
+    return GestureDetector(
+      onTap: () => _openMiniGame(game),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: unlocked
+                ? [
+                    game.accentColor.withValues(alpha: 0.22),
+                    const Color(0xFF0F2C3F),
+                  ]
+                : [
+                    const Color(0xFF0F2C3F),
+                    const Color(0xFF0B2536),
+                  ],
+          ),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: unlocked
+                ? game.accentColor.withValues(alpha: 0.85)
+                : Colors.white12,
+            width: unlocked ? 1.8 : 1.2,
+          ),
+          boxShadow: unlocked
+              ? [
+                  BoxShadow(
+                    color: game.accentColor.withValues(alpha: 0.18),
+                    blurRadius: 14,
+                    offset: const Offset(0, 5),
+                  ),
+                ]
+              : null,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: unlocked
+                        ? game.accentColor.withValues(alpha: 0.25)
+                        : Colors.white.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: unlocked ? game.accentColor : Colors.white24,
+                    ),
+                  ),
+                  child: Icon(
+                    unlocked ? game.icon : Icons.lock_rounded,
+                    color: unlocked ? game.accentColor : Colors.white38,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        game.title,
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: unlocked ? Colors.white : Colors.white60,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        game.subtitle,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: unlocked ? Colors.white70 : Colors.white38,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: unlocked
+                        ? game.accentColor
+                        : Colors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    unlocked ? 'ورود ←' : '${game.requiredKeys} 🔑',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12.5,
+                      color: unlocked ? const Color(0xFF1E293B) : Colors.white70,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  game.rewardLabel,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: unlocked ? const Color(0xFFFDE68A) : Colors.white38,
+                  ),
+                ),
+                if (!unlocked)
+                  Text(
+                    '$keys از ${game.requiredKeys} کلید',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFFFBBF24),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+              ],
+            ),
+            if (!unlocked) ...[
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 6,
+                  backgroundColor: Colors.white12,
+                  valueColor: AlwaysStoppedAnimation<Color>(game.accentColor),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

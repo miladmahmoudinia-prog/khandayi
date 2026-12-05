@@ -30,6 +30,8 @@ class GameLevel {
   final List<String> letters;
   final List<String> words;
   final List<String> bonusWords;
+  final String goldenWord;
+  final String goldenClue;
   final int rewardCoins;
 
   const GameLevel({
@@ -38,16 +40,23 @@ class GameLevel {
     required this.letters,
     required this.words,
     required this.bonusWords,
+    required this.goldenWord,
+    required this.goldenClue,
     required this.rewardCoins,
   });
 
   factory GameLevel.fromJson(Map<String, dynamic> json) {
+    final wordsList = List<String>.from(json['words'] as List);
+    final fallbackGolden = wordsList.isNotEmpty ? wordsList.last : '';
     return GameLevel(
       id: json['id'] as int,
       chapterId: json['chapterId'] as int,
       letters: List<String>.from(json['letters'] as List),
-      words: List<String>.from(json['words'] as List),
+      words: wordsList,
       bonusWords: List<String>.from(json['bonusWords'] as List),
+      goldenWord: (json['goldenWord'] as String?) ?? fallbackGolden,
+      goldenClue: (json['goldenClue'] as String?) ??
+          'کلمه‌ی طلایی این مرحله رو پیدا کن تا کلید بگیری!',
       rewardCoins: json['rewardCoins'] as int,
     );
   }

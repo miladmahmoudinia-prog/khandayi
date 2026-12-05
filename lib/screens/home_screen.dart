@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../models/game_models.dart';
+import '../models/minigame_models.dart';
 import '../services/game_storage.dart';
 import 'chapters_screen.dart';
 import 'game_screen.dart';
+import 'mansion_hub_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final GameDataBundle bundle;
@@ -41,6 +43,15 @@ class _HomeScreenState extends State<HomeScreen> {
           bundle: widget.bundle,
           storage: widget.storage,
         ),
+      ),
+    );
+    _refresh();
+  }
+
+  Future<void> _openMansion() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MansionHubScreen(storage: widget.storage),
       ),
     );
     _refresh();
@@ -181,34 +192,68 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      GestureDetector(
-                        onTap: _showShopSheet,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF0B2536).withValues(alpha: 0.85),
-                            borderRadius: BorderRadius.circular(30),
-                            border: Border.all(color: const Color(0xFFF59E0B), width: 1.5),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.monetization_on_rounded,
-                                  color: Color(0xFFFBBF24), size: 22),
-                              const SizedBox(width: 6),
-                              Text(
-                                '${widget.storage.coins}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 16,
-                                  color: Colors.white,
-                                ),
+                      Row(
+                        children: [
+                          GestureDetector(
+                            onTap: _showShopSheet,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0B2536)
+                                    .withValues(alpha: 0.85),
+                                borderRadius: BorderRadius.circular(30),
+                                border: Border.all(
+                                    color: const Color(0xFFF59E0B), width: 1.5),
                               ),
-                              const SizedBox(width: 6),
-                              const Icon(Icons.add_circle_rounded,
-                                  color: Color(0xFF2EC4B6), size: 18),
-                            ],
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.monetization_on_rounded,
+                                      color: Color(0xFFFBBF24), size: 20),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    '${widget.storage.coins}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          GestureDetector(
+                            onTap: _openMansion,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0B2536)
+                                    .withValues(alpha: 0.85),
+                                borderRadius: BorderRadius.circular(30),
+                                border: Border.all(
+                                    color: const Color(0xFFA855F7), width: 1.5),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.vpn_key_rounded,
+                                      color: Color(0xFFFBBF24), size: 19),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    '${widget.storage.keys}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       GestureDetector(
                         onTap: _claimDaily,
@@ -262,7 +307,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     child: ClipOval(
                       child: Image.asset(
-                        'assets/images/app_icon.png',
+                        'assets/images/khandayi_action.webp',
                         fit: BoxFit.cover,
                       ),
                     ),
@@ -338,6 +383,36 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
+
+                  // Mansion Hub Button (Nested Unlockable Games!)
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton.icon(
+                      onPressed: _openMansion,
+                      icon: const Icon(Icons.castle_rounded,
+                          color: Color(0xFFFBBF24)),
+                      label: Text(
+                        'عمارت و اتاق‌های قفل‌شده (${MiniGameRegistry.all.where((g) => g.isUnlocked(widget.storage)).length}/${MiniGameRegistry.all.length} باز)',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF4C1D95),
+                        foregroundColor: Colors.white,
+                        elevation: 6,
+                        side: const BorderSide(
+                            color: Color(0xFFA855F7), width: 1.5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
 
                   // Secondary Chapters Button
                   SizedBox(
