@@ -103,7 +103,7 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
             (_guesses.isEmpty || _guesses.last != _secret)) {
           _lost = true;
           _mascotMsg =
-              'اوه! رمز صندوقچه «$_secret» بود. یه بار دیگه امتحان کن!';
+              'اوه! فرصت‌هات تموم شد و قفل باز نشد! یه بار دیگه با دقت بیشتر امتحان کن.';
           return;
         }
         if (_guesses.isNotEmpty) {
@@ -223,7 +223,8 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
       if (!mounted) return;
       setState(() {
         _lost = true;
-        _mascotMsg = 'اوه! رمز صندوقچه «$_secret» بود. یه بار دیگه امتحان کن!';
+        _mascotMsg =
+            'اوه! فرصت‌هات تموم شد و قفل باز نشد! یه بار دیگه با دقت بیشتر امتحان کن.';
       });
     } else {
       HapticFeedback.mediumImpact();
