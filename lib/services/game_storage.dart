@@ -14,6 +14,7 @@ class GameStorage {
   static const _kPuzzlePieces = 'kd_puzzle_pieces';
   static const _kPuzzleCompleted = 'kd_puzzle_completed';
   static const _kProverbBest = 'kd_proverb_best';
+  static const _kWordSearchSolved = 'kd_word_search_solved';
 
   static const int initialCoins = 120;
   static const int clueHintCost = 15;
@@ -133,6 +134,15 @@ class GameStorage {
     if (score > proverbBestScore) {
       await _prefs.setInt(_kProverbBest, score);
     }
+  }
+
+  // ---- Mini-game 4: Word Search ----
+  int get wordSearchSolvedCount => _prefs.getInt(_kWordSearchSolved) ?? 0;
+
+  Future<int> incrementWordSearchSolved() async {
+    final next = wordSearchSolvedCount + 1;
+    await _prefs.setInt(_kWordSearchSolved, next);
+    return next;
   }
 
   // ---- Core Progression ----

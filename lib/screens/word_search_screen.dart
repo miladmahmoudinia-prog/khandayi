@@ -1,0 +1,804 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../services/game_storage.dart';
+import '../widgets/khandayi_mascot.dart';
+
+class _WordSearchPack {
+  final String theme;
+  final List<String> words;
+
+  const _WordSearchPack({required this.theme, required this.words});
+}
+
+class _GridCell {
+  final int row;
+  final int col;
+
+  const _GridCell(this.row, this.col);
+
+  @override
+  bool operator ==(Object other) =>
+      other is _GridCell && other.row == row && other.col == col;
+
+  @override
+  int get hashCode => Object.hash(row, col);
+}
+
+class _PlacedWord {
+  final String word;
+  final List<_GridCell> cells;
+
+  const _PlacedWord({required this.word, required this.cells});
+}
+
+/// Phase 2 Mini-Game: Persian Word Search ("جست‌وجوی کلمات").
+/// Supports smooth 8-direction drag selection (horizontal, vertical, diagonal).
+class WordSearchScreen extends StatefulWidget {
+  final GameStorage storage;
+
+  const WordSearchScreen({super.key, required this.storage});
+
+  @override
+  State<WordSearchScreen> createState() => _WordSearchScreenState();
+}
+
+class _WordSearchScreenState extends State<WordSearchScreen> {
+  static const int _gridSize = 7;
+  static const int _hintCost = 15;
+  static const int _roundRewardCoins = 50;
+
+  static const List<String> _fillerLetters = [
+    'ا', 'ب', 'پ', 'ت', 'ج', 'چ', 'ح', 'خ', 'د', 'ر', 'ز', 'س',
+    'ش', 'ص', 'ع', 'ف', 'ک', 'گ', 'ل', 'م', 'ن', 'و', 'ه', 'ی',
+  ];
+
+  static const List<Color> _wordColors = [
+    Color(0xFF2EC4B6),
+    Color(0xFFF59E0B),
+    Color(0xFFA855F7),
+    Color(0xFF38BDF8),
+    Color(0xFFFB7185),
+    Color(0xFF4ADE80),
+    Color(0xFFF97316),
+  ];
+
+  static const List<_WordSearchPack> _packs = [
+    _WordSearchPack(
+      theme: 'طبیعت ایران',
+      words: ['باران', 'درخت', 'جنگل', 'کوه', 'چشمه', 'نسیم'],
+    ),
+    _WordSearchPack(
+      theme: 'خوراکی‌های سنتی',
+      words: ['انار', 'خرما', 'پسته', 'عسل', 'نبات', 'شربت'],
+    ),
+    _WordSearchPack(
+      theme: 'عمارت خان‌دایی',
+      words: ['ایوان', 'حیاط', 'پنجره', 'چراغ', 'فرش', 'کاشی'],
+    ),
+    _WordSearchPack(
+      theme: 'آسمان و شب',
+      words: ['ستاره', 'مهتاب', 'خورشید', 'شفق', 'ابر', 'شهاب'],
+    ),
+    _WordSearchPack(
+      theme: 'باغ و گلستان',
+      words: ['نرگس', 'یاس', 'لاله', 'بنفشه', 'شاخه', 'شبنم'],
+    ),
+    _WordSearchPack(
+      theme: 'دریا و سفر',
+      words: ['ساحل', 'کشتی', 'موج', 'صدف', 'جزیره', 'قایق'],
+    ),
+    _WordSearchPack(
+      theme: 'هنر و موسیقی',
+      words: ['سنتور', 'تار', 'آواز', 'نقاش', 'قلم', 'دفتر'],
+    ),
+    _WordSearchPack(
+      theme: 'گنجینه مرموز',
+      words: ['کلید', 'صندوق', 'نقشه', 'الماس', 'طلا', 'یاقوت'],
+    ),
+  ];
+
+  late int _roundIndex;
+  late List<List<String>> _grid;
+  late List<_PlacedWord> _placedWords;
+  final Map<String, List<_GridCell>> _foundWordCells = {};
+  final Map<String, Color> _foundWordColors = {};
+
+  _GridCell? _dragStart;
+  List<_GridCell> _dragPath = const [];
+  _GridCell? _hintedCell;
+  bool _roundCompleted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _roundIndex = widget.storage.wordSearchSolvedCount;
+    _setupRound();
+  }
+
+  _WordSearchPack get _currentPack => _packs[_roundIndex % _packs.length];
+
+  void _setupRound() {
+    final pack = _currentPack;
+    final rng = math.Random(_roundIndex * 9973 + 137);
+
+    // 8 directions: horizontal, vertical, and diagonal.
+    const directions = [
+      (0, -1), // RTL horizontal (natural Persian)
+      (1, 0),  // top to bottom
+      (1, -1), // diagonal down-left
+      (1, 1),  // diagonal down-right
+      (0, 1),  // LTR horizontal
+      (-1, 0), // bottom to top
+      (-1, -1), // diagonal up-left
+      (-1, 1), // diagonal up-right
+    ];
+
+    List<List<String>> board =
+        List.generate(_gridSize, (_) => List.filled(_gridSize, ''));
+    List<_PlacedWord> placed = [];
+
+    // Sort longest words first for higher placement success.
+    final sortedWords = [...pack.words]
+      ..sort((a, b) => b.length.compareTo(a.length));
+
+    for (final word in sortedWords) {
+      final chars = word.split('');
+      bool success = false;
+
+      for (int attempt = 0; attempt < 180; attempt++) {
+        final dir = directions[rng.nextInt(directions.length)];
+        final dr = dir.$1;
+        final dc = dir.$2;
+
+        final startRow = rng.nextInt(_gridSize);
+        final startCol = rng.nextInt(_gridSize);
+        final endRow = startRow + dr * (chars.length - 1);
+        final endCol = startCol + dc * (chars.length - 1);
+
+        if (endRow < 0 ||
+            endRow >= _gridSize ||
+            endCol < 0 ||
+            endCol >= _gridSize) {
+          continue;
+        }
+
+        bool fits = true;
+        final cells = <_GridCell>[];
+        for (int i = 0; i < chars.length; i++) {
+          final r = startRow + dr * i;
+          final c = startCol + dc * i;
+          final existing = board[r][c];
+          if (existing.isNotEmpty && existing != chars[i]) {
+            fits = false;
+            break;
+          }
+          cells.add(_GridCell(r, c));
+        }
+
+        if (fits) {
+          for (int i = 0; i < chars.length; i++) {
+            board[cells[i].row][cells[i].col] = chars[i];
+          }
+          placed.add(_PlacedWord(word: word, cells: cells));
+          success = true;
+          break;
+        }
+      }
+
+      if (!success) {
+        // Fallback linear scan to guarantee placement.
+        outer:
+        for (int r = 0; r < _gridSize; r++) {
+          for (int c = 0; c < _gridSize; c++) {
+            for (final dir in directions) {
+              final dr = dir.$1;
+              final dc = dir.$2;
+              final endR = r + dr * (chars.length - 1);
+              final endC = c + dc * (chars.length - 1);
+              if (endR < 0 ||
+                  endR >= _gridSize ||
+                  endC < 0 ||
+                  endC >= _gridSize) {
+                continue;
+              }
+              bool fits = true;
+              final cells = <_GridCell>[];
+              for (int i = 0; i < chars.length; i++) {
+                final nr = r + dr * i;
+                final nc = c + dc * i;
+                if (board[nr][nc].isNotEmpty && board[nr][nc] != chars[i]) {
+                  fits = false;
+                  break;
+                }
+                cells.add(_GridCell(nr, nc));
+              }
+              if (fits) {
+                for (int i = 0; i < chars.length; i++) {
+                  board[cells[i].row][cells[i].col] = chars[i];
+                }
+                placed.add(_PlacedWord(word: word, cells: cells));
+                break outer;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Fill remaining empty cells with Persian letters.
+    for (int r = 0; r < _gridSize; r++) {
+      for (int c = 0; c < _gridSize; c++) {
+        if (board[r][c].isEmpty) {
+          board[r][c] = _fillerLetters[rng.nextInt(_fillerLetters.length)];
+        }
+      }
+    }
+
+    _grid = board;
+    _placedWords = placed;
+    _foundWordCells.clear();
+    _foundWordColors.clear();
+    _dragStart = null;
+    _dragPath = const [];
+    _hintedCell = null;
+    _roundCompleted = false;
+  }
+
+  _GridCell? _cellFromLocalOffset(Offset localPos, double boardSize) {
+    if (localPos.dx < 0 ||
+        localPos.dy < 0 ||
+        localPos.dx >= boardSize ||
+        localPos.dy >= boardSize) {
+      return null;
+    }
+    final cellSize = boardSize / _gridSize;
+    final col = (localPos.dx / cellSize).floor().clamp(0, _gridSize - 1);
+    final row = (localPos.dy / cellSize).floor().clamp(0, _gridSize - 1);
+    return _GridCell(row, col);
+  }
+
+  List<_GridCell> _computeLinePath(
+    _GridCell start,
+    Offset localPos,
+    double boardSize,
+  ) {
+    final cellSize = boardSize / _gridSize;
+    final startCenter = Offset(
+      (start.col + 0.5) * cellSize,
+      (start.row + 0.5) * cellSize,
+    );
+    final dx = localPos.dx - startCenter.dx;
+    final dy = localPos.dy - startCenter.dy;
+    final dist = math.hypot(dx, dy);
+
+    if (dist < cellSize * 0.35) {
+      return [start];
+    }
+
+    // Quantize angle to the nearest 45-degree sector (8 directions).
+    final angle = math.atan2(dy, dx);
+    final sector = (angle / (math.pi / 4)).round();
+    final snappedAngle = sector * (math.pi / 4);
+    final dc = math.cos(snappedAngle).round();
+    final dr = math.sin(snappedAngle).round();
+
+    if (dr == 0 && dc == 0) return [start];
+
+    final stepPixels =
+        (dr != 0 && dc != 0) ? cellSize * math.sqrt2 : cellSize;
+    final steps = (dist / stepPixels).round();
+
+    final path = <_GridCell>[start];
+    for (int i = 1; i <= steps; i++) {
+      final nr = start.row + dr * i;
+      final nc = start.col + dc * i;
+      if (nr < 0 || nr >= _gridSize || nc < 0 || nc >= _gridSize) break;
+      path.add(_GridCell(nr, nc));
+    }
+    return path;
+  }
+
+  String get _currentDragWord =>
+      _dragPath.map((c) => _grid[c.row][c.col]).join();
+
+  void _onPanStart(DragStartDetails details, double boardSize) {
+    if (_roundCompleted) return;
+    final cell = _cellFromLocalOffset(details.localPosition, boardSize);
+    if (cell == null) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _dragStart = cell;
+      _dragPath = [cell];
+    });
+  }
+
+  void _onPanUpdate(DragUpdateDetails details, double boardSize) {
+    if (_roundCompleted || _dragStart == null) return;
+    final nextPath =
+        _computeLinePath(_dragStart!, details.localPosition, boardSize);
+    if (nextPath.length != _dragPath.length ||
+        (nextPath.isNotEmpty &&
+            _dragPath.isNotEmpty &&
+            nextPath.last != _dragPath.last)) {
+      HapticFeedback.selectionClick();
+      setState(() {
+        _dragPath = nextPath;
+      });
+    }
+  }
+
+  Future<void> _onPanEnd() async {
+    if (_roundCompleted || _dragPath.isEmpty) {
+      setState(() {
+        _dragStart = null;
+        _dragPath = const [];
+      });
+      return;
+    }
+
+    final forward = _currentDragWord;
+    final backward = forward.split('').reversed.join();
+
+    String? matchedWord;
+    for (final placed in _placedWords) {
+      if (_foundWordCells.containsKey(placed.word)) continue;
+      if (placed.word == forward || placed.word == backward) {
+        matchedWord = placed.word;
+        break;
+      }
+    }
+
+    if (matchedWord != null) {
+      HapticFeedback.mediumImpact();
+      final color = _wordColors[_foundWordCells.length % _wordColors.length];
+      setState(() {
+        _foundWordCells[matchedWord!] = List<_GridCell>.from(_dragPath);
+        _foundWordColors[matchedWord] = color;
+        _hintedCell = null;
+        _dragStart = null;
+        _dragPath = const [];
+      });
+
+      if (_foundWordCells.length == _placedWords.length) {
+        await _handleRoundWin();
+      }
+    } else {
+      setState(() {
+        _dragStart = null;
+        _dragPath = const [];
+      });
+    }
+  }
+
+  Future<void> _handleRoundWin() async {
+    HapticFeedback.heavyImpact();
+    setState(() => _roundCompleted = true);
+    await widget.storage.incrementWordSearchSolved();
+    await widget.storage.addCoins(_roundRewardCoins);
+    await widget.storage.addKeys(1);
+
+    if (!mounted) return;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF0F2C3F),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: Color(0xFF2EC4B6), width: 1.5),
+        ),
+        title: const Text(
+          'آفرین! جدول کامل شد 🎉',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        content: Text(
+          'همه‌ی کلمه‌های موضوع «${_currentPack.theme}» رو پیدا کردی!\n\n+$_roundRewardCoins سکه 🪙\n+۱ کلید طلایی 🔑',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Colors.white70, height: 1.6),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF2EC4B6),
+              foregroundColor: const Color(0xFF071A26),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              setState(() {
+                _roundIndex++;
+                _setupRound();
+              });
+            },
+            icon: const Icon(Icons.arrow_back_rounded),
+            label: const Text(
+              'مرحله بعدی',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _useHint() async {
+    if (_roundCompleted) return;
+    final remaining = _placedWords
+        .where((w) => !_foundWordCells.containsKey(w.word))
+        .toList();
+    if (remaining.isEmpty) return;
+
+    if (widget.storage.coins < _hintCost) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('سکه کافی نداری! برای راهنما ۱۵ سکه لازمه 🪙'),
+          backgroundColor: Color(0xFFDC2626),
+        ),
+      );
+      return;
+    }
+
+    HapticFeedback.lightImpact();
+    await widget.storage.addCoins(-_hintCost);
+    if (!mounted) return;
+    setState(() {
+      _hintedCell = remaining.first.cells.first;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final boardSize =
+        math.min(MediaQuery.of(context).size.width - 32, 370.0);
+    final foundCount = _foundWordCells.length;
+    final totalCount = _placedWords.length;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF071A26),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0B2536),
+        title: const Text(
+          'جست‌وجوی کلمات',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        centerTitle: true,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Center(
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F2C3F),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: const Color(0xFFF59E0B).withValues(alpha: 0.6),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.monetization_on_rounded,
+                      color: Color(0xFFF59E0B),
+                      size: 16,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${widget.storage.coins}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+          child: Column(
+            children: [
+              KhanDayiMascot(
+                compact: true,
+                mood: _roundCompleted
+                    ? KhanDayiMood.celebrate
+                    : KhanDayiMood.clue,
+                title: 'موضوع: ${_currentPack.theme} (دور ${_roundIndex + 1})',
+                message:
+                    'انگشتت رو افقی، عمودی یا مورب روی حروف بکش! ($foundCount از $totalCount پیدا شده)',
+              ),
+              const SizedBox(height: 12),
+
+              // Live selection preview + Hint button
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 140),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _dragPath.isNotEmpty
+                          ? const Color(0xFF2EC4B6).withValues(alpha: 0.22)
+                          : const Color(0xFF0F2C3F),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: _dragPath.isNotEmpty
+                            ? const Color(0xFF2EC4B6)
+                            : Colors.white12,
+                      ),
+                    ),
+                    child: Text(
+                      _dragPath.isNotEmpty
+                          ? _currentDragWord
+                          : 'روی جدول بکش...',
+                      style: TextStyle(
+                        color: _dragPath.isNotEmpty
+                            ? Colors.white
+                            : Colors.white54,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _useHint,
+                    style: TextButton.styleFrom(
+                      backgroundColor:
+                          const Color(0xFFF59E0B).withValues(alpha: 0.16),
+                      foregroundColor: const Color(0xFFFBBF24),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(
+                          color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
+                        ),
+                      ),
+                    ),
+                    icon: const Icon(Icons.lightbulb_rounded, size: 18),
+                    label: const Text(
+                      'راهنما (۱۵ 🪙)',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // Interactive 7x7 Word Search Grid
+              Center(
+                child: Container(
+                  width: boardSize,
+                  height: boardSize,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F2C3F),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: const Color(0xFF2EC4B6).withValues(alpha: 0.45),
+                      width: 1.6,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.35),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onPanStart: (d) => _onPanStart(d, boardSize),
+                        onPanUpdate: (d) => _onPanUpdate(d, boardSize),
+                        onPanEnd: (_) => _onPanEnd(),
+                        onPanCancel: () => _onPanEnd(),
+                        child: Stack(
+                          children: [
+                            // Highlight capsules for found words & active drag
+                            Positioned.fill(
+                              child: CustomPaint(
+                                painter: _WordSearchPathPainter(
+                                  gridSize: _gridSize,
+                                  foundPaths: _foundWordCells,
+                                  foundColors: _foundWordColors,
+                                  activePath: _dragPath,
+                                ),
+                              ),
+                            ),
+                            // Letter tiles
+                            Column(
+                              children: List.generate(_gridSize, (r) {
+                                return Expanded(
+                                  child: Row(
+                                    children: List.generate(_gridSize, (c) {
+                                      final cell = _GridCell(r, c);
+                                      final isSelected =
+                                          _dragPath.contains(cell);
+                                      final isHinted = _hintedCell == cell;
+                                      return Expanded(
+                                        child: Container(
+                                          margin: const EdgeInsets.all(2),
+                                          decoration: isHinted
+                                              ? BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(
+                                                    color:
+                                                        const Color(0xFFFBBF24),
+                                                    width: 2.2,
+                                                  ),
+                                                  color: const Color(0xFFF59E0B)
+                                                      .withValues(alpha: 0.25),
+                                                )
+                                              : null,
+                                          alignment: Alignment.center,
+                                          child: Text(
+                                            _grid[r][c],
+                                            style: TextStyle(
+                                              color: isSelected
+                                                  ? const Color(0xFF071A26)
+                                                  : Colors.white,
+                                              fontSize: 20,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    }),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Target Words Chips
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: _placedWords.map((placed) {
+                  final found = _foundWordCells.containsKey(placed.word);
+                  final accent =
+                      _foundWordColors[placed.word] ?? const Color(0xFF2EC4B6);
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: found
+                          ? accent.withValues(alpha: 0.22)
+                          : const Color(0xFF0F2C3F),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: found ? accent : Colors.white12,
+                        width: found ? 1.5 : 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (found) ...[
+                          Icon(Icons.check_circle_rounded,
+                              color: accent, size: 16),
+                          const SizedBox(width: 5),
+                        ],
+                        Text(
+                          placed.word,
+                          style: TextStyle(
+                            color: found ? accent : Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                            decoration: found
+                                ? TextDecoration.lineThrough
+                                : TextDecoration.none,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WordSearchPathPainter extends CustomPainter {
+  final int gridSize;
+  final Map<String, List<_GridCell>> foundPaths;
+  final Map<String, Color> foundColors;
+  final List<_GridCell> activePath;
+
+  _WordSearchPathPainter({
+    required this.gridSize,
+    required this.foundPaths,
+    required this.foundColors,
+    required this.activePath,
+  });
+
+  Offset _cellCenter(_GridCell cell, double cellSize) => Offset(
+        (cell.col + 0.5) * cellSize,
+        (cell.row + 0.5) * cellSize,
+      );
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cellSize = size.width / gridSize;
+    final strokeWidth = cellSize * 0.68;
+
+    // Draw found word capsules.
+    for (final entry in foundPaths.entries) {
+      final path = entry.value;
+      if (path.isEmpty) continue;
+      final color = foundColors[entry.key] ?? const Color(0xFF2EC4B6);
+      final paint = Paint()
+        ..color = color.withValues(alpha: 0.35)
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke;
+
+      final start = _cellCenter(path.first, cellSize);
+      final end = _cellCenter(path.last, cellSize);
+      if (path.length == 1) {
+        canvas.drawCircle(start, strokeWidth / 2, paint..style = PaintingStyle.fill);
+      } else {
+        canvas.drawLine(start, end, paint);
+      }
+    }
+
+    // Draw active drag capsule.
+    if (activePath.isNotEmpty) {
+      final paint = Paint()
+        ..color = const Color(0xFF2EC4B6).withValues(alpha: 0.82)
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke;
+
+      final start = _cellCenter(activePath.first, cellSize);
+      final end = _cellCenter(activePath.last, cellSize);
+      if (activePath.length == 1) {
+        canvas.drawCircle(start, strokeWidth / 2, paint..style = PaintingStyle.fill);
+      } else {
+        canvas.drawLine(start, end, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WordSearchPathPainter oldDelegate) => true;
+}

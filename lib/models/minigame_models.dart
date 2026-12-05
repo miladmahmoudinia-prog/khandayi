@@ -3,6 +3,7 @@ import '../services/game_storage.dart';
 import '../screens/cipher_chest_screen.dart';
 import '../screens/mansion_puzzle_screen.dart';
 import '../screens/proverb_rush_screen.dart';
+import '../screens/word_search_screen.dart';
 
 /// Extensible definition for any nested mini-game inside Khan-Dayi's Mansion.
 /// To add a new game in the future, simply append a new MiniGameDefinition to [MiniGameRegistry.all].
@@ -61,6 +62,16 @@ class MiniGameRegistry {
       accentColor: const Color(0xFFA855F7),
       requiredKeys: 6,
       builder: (storage) => ProverbRushScreen(storage: storage),
+    ),
+    MiniGameDefinition(
+      id: 'word_search',
+      title: 'جست‌وجوی کلمات 🔍',
+      subtitle: 'پیدا کردن کلمات پنهان با کشیدن مسیر افقی، عمودی و مورب',
+      rewardLabel: '+۵۰ سکه و +۱ کلید طلایی 🔑',
+      icon: Icons.grid_on_rounded,
+      accentColor: const Color(0xFF38BDF8),
+      requiredKeys: 8,
+      builder: (storage) => WordSearchScreen(storage: storage),
     ),
   ];
 }
