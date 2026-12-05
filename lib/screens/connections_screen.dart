@@ -255,8 +255,8 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
         setState(() {
           _isGameOver = true;
           _feedback = earnedKey
-              ? 'فوق‌العاده! هر ۴ پیوند کشف شد (+۱۰۰ سکه و +۱ کلید 🔑)'
-              : 'عالی! هر ۴ پیوند کشف شد (+۱۰۰ سکه)';
+              ? 'فوق‌العاده! هر ۴ پیوند کشف شد (\u2066+۱۰۰\u2069 سکه و \u2066+۱\u2069 کلید 🔑)'
+              : 'عالی! هر ۴ پیوند کشف شد (\u2066+۱۰۰\u2069 سکه)';
         });
       }
       return;

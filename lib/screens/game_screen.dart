@@ -165,7 +165,7 @@ class _GameScreenState extends State<GameScreen> {
         final claimed = await widget.storage.claimGoldenWord(_levelId);
         if (mounted && claimed) {
           _showMascotReaction(
-            'آفرین! کلمه‌ی کلیدی این مرحلهٔ ویژه («$word») رو پیدا کردی: +۱ کلید 🔑 و +۱۰ سکه!',
+            'آفرین! کلمه‌ی کلیدی این مرحلهٔ ویژه («$word») رو پیدا کردی: \u2066+۱\u2069 کلید 🔑 و \u2066+۱۰\u2069 سکه!',
             KhanDayiMood.celebrate,
           );
         }
@@ -405,7 +405,7 @@ class _GameScreenState extends State<GameScreen> {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
-                '+${_level.rewardCoins} سکه جایزه',
+                '\u2066+${_level.rewardCoins}\u2069 سکه جایزه',
                 style: const TextStyle(
                   color: Color(0xFFFDE68A),
                   fontWeight: FontWeight.w800,
@@ -735,7 +735,7 @@ class _GameScreenState extends State<GameScreen> {
                               setState(() {});
                               if (claimed > 0) {
                                 _showToast(
-                                  '🎉 +$claimed سکه از صندوق کلمات اضافی گرفتی!',
+                                  '🎉 \u2066+$claimed\u2069 سکه از صندوق کلمات اضافی گرفتی!',
                                   const Color(0xFF16A34A),
                                 );
                               }

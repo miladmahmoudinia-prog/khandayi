@@ -219,7 +219,7 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
       setState(() {
         _won = true;
         _mascotMsg = canEarn
-            ? 'ایول! قفل صندوقچه باز شد! 🎉 +۳۵ سکه و +۱ تکه پازل عمارت گرفتی!'
+            ? 'ایول! قفل صندوقچه باز شد! 🎉 \u2066+۳۵\u2069 سکه و \u2066+۱\u2069 تکه پازل عمارت گرفتی!'
             : 'ایول! قفل باز شد! 🎉 (سقف جایزه روزانه صندوقچه پر شده؛ فردا دوباره سکه و پازل می‌گیری!)';
       });
     } else if (_guesses.length >= _maxAttempts) {

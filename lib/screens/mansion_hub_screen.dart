@@ -15,6 +15,93 @@ class MansionHubScreen extends StatefulWidget {
 }
 
 class _MansionHubScreenState extends State<MansionHubScreen> {
+  Future<void> _showTestCodeDialog() async {
+    final controller = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF0F2C3F),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xFFFBBF24), width: 1.5),
+        ),
+        title: const Text(
+          'کد تست / دریافت کلید',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+        ),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            hintText: 'کد را وارد کنید...',
+            hintStyle: const TextStyle(color: Colors.white38),
+            filled: true,
+            fillColor: Colors.white.withValues(alpha: 0.08),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+          ),
+          onSubmitted: (v) => Navigator.of(ctx).pop(v),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('انصراف'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFBBF24),
+              foregroundColor: const Color(0xFF1E293B),
+            ),
+            child: const Text('تأیید'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (code == null || !mounted) return;
+    final normalized = code.trim().toLowerCase();
+    if (normalized == 'milad' ||
+        normalized == 'khandayi' ||
+        normalized == 'میلاد') {
+      await widget.storage.addKeys(100);
+      await widget.storage.addCoins(1000);
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('کد تست فعال شد! ۱۰۰ کلید 🔑 و ۱۰۰۰ سکه 🪙 اضافه شد.'),
+          backgroundColor: Color(0xFF10B981),
+        ),
+      );
+    } else if (normalized == 'unlock' || normalized == 'باز') {
+      await widget.storage.addKeys(200);
+      for (final game in MiniGameRegistry.all) {
+        if (!game.isUnlocked(widget.storage)) {
+          await widget.storage.unlockRoom(game.id, 0);
+        }
+      }
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('همهٔ اتاق‌های عمارت باز شدند و ۲۰۰ کلید 🔑 اضافه شد!'),
+          backgroundColor: Color(0xFF10B981),
+        ),
+      );
+    } else if (normalized.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('کد نامعتبر است.'),
+          backgroundColor: Color(0xFFEF4444),
+        ),
+      );
+    }
+  }
+
   Future<void> _openMiniGame(MiniGameDefinition game) async {
     if (!game.isUnlocked(widget.storage)) {
       if (widget.storage.keys >= game.requiredKeys) {
@@ -92,6 +179,13 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.vpn_key_outlined, color: Color(0xFFFBBF24)),
+            tooltip: 'کد تست',
+            onPressed: _showTestCodeDialog,
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -100,11 +194,14 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
           Row(
             children: [
               Expanded(
-                child: _statCard(
-                  icon: Icons.vpn_key_rounded,
-                  label: 'کلیدها',
-                  value: '$keys',
-                  color: const Color(0xFFFBBF24),
+                child: GestureDetector(
+                  onTap: _showTestCodeDialog,
+                  child: _statCard(
+                    icon: Icons.vpn_key_rounded,
+                    label: 'کلیدها',
+                    value: '$keys',
+                    color: const Color(0xFFFBBF24),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),

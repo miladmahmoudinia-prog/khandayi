@@ -173,7 +173,7 @@ class _CodewordScreenState extends State<CodewordScreen> {
       setState(() {
         _solved = true;
         _selectedNum = null;
-        _statusMsg = 'فوق‌العاده! کل جدول رمزگشایی شد (+۱۲۰ سکه و +۱ کلید 🔑)';
+        _statusMsg = 'فوق‌العاده! کل جدول رمزگشایی شد (\u2066+۱۲۰\u2069 سکه و \u2066+۱\u2069 کلید 🔑)';
       });
     } else {
       HapticFeedback.vibrate();

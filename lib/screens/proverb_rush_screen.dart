@@ -184,7 +184,7 @@ class _ProverbRushScreenState extends State<ProverbRushScreen> {
         _score += gained;
         _secondsLeft = (_secondsLeft + 5).clamp(0, 60);
         _feedbackColor = const Color(0xFF10B981);
-        _feedbackMessage = 'درست بود! +$gained امتیاز و +۵ ثانیه 🎉';
+        _feedbackMessage = 'درست بود! \u2066+$gained\u2069 امتیاز و \u2066+۵\u2069 ثانیه 🎉';
         _currentProverbIdx = (_currentProverbIdx + 1) % _proverbs.length;
         _loadProverb();
       });
@@ -292,7 +292,7 @@ class _ProverbRushScreenState extends State<ProverbRushScreen> {
                 KhanDayiMascot(
                   title: 'وقت تموم شد! 🎉',
                   message:
-                      'امتیازت شد $_score! +${(_score ~/ 2).clamp(10, 120)} سکه ${_score >= 60 ? 'و +۱ کلید طلایی 🔑 ' : ''}به دست آوردی!',
+                      'امتیازت شد $_score! \u2066+${(_score ~/ 2).clamp(10, 120)}\u2069 سکه ${_score >= 60 ? 'و \u2066+۱\u2069 کلید طلایی 🔑 ' : ''}به دست آوردی!',
                   mood: KhanDayiMood.celebrate,
                 ),
                 const SizedBox(height: 24),

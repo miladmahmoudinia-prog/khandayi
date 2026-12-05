@@ -223,8 +223,8 @@ class _SaadiWordleScreenState extends State<SaadiWordleScreen> {
       setState(() {
         _won = true;
         _statusMessage = earnedKey
-            ? 'فوق‌العاده! «$target» درست بود (+۸۰ سکه و +۱ کلید 🔑)'
-            : 'آفرین! «$target» درست بود (+۸۰ سکه)';
+            ? 'فوق‌العاده! «$target» درست بود (\u2066+۸۰\u2069 سکه و \u2066+۱\u2069 کلید 🔑)'
+            : 'آفرین! «$target» درست بود (\u2066+۸۰\u2069 سکه)';
       });
     } else if (_guesses.length >= _maxAttempts) {
       HapticFeedback.vibrate();

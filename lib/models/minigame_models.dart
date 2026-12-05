@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/game_storage.dart';
-import '../screens/saadi_wordle_screen.dart';
+import '../screens/word_search_screen.dart';
 import '../screens/connections_screen.dart';
 import '../screens/codeword_screen.dart';
 
@@ -32,20 +32,20 @@ class MiniGameDefinition {
 class MiniGameRegistry {
   static final List<MiniGameDefinition> all = [
     MiniGameDefinition(
-      id: 'saadi_wordle',
-      title: 'سعدی (Wordle فارسی)',
-      subtitle: 'حدس کلمهٔ ۵ حرفی ادبی در ۶ تلاش • همراه با حالت سخت',
-      rewardLabel: '+۸۰ سکه در هر مرحله و +۱ کلید هر ۳ برد 🔑',
-      icon: Icons.auto_stories_rounded,
+      id: 'word_search',
+      title: 'جست‌وجوی کلمات (جدول ۱۲×۱۲)',
+      subtitle: 'پیدا کردن کلمات مخفی هر موضوع در جدول ۱۲×۱۲ در ۸ جهت',
+      rewardLabel: '\u2066+۶۰\u2069 سکه و \u2066+۱\u2069 کلید در هر مرحله 🔑',
+      icon: Icons.grid_on_rounded,
       accentColor: const Color(0xFF14B8A6),
       requiredKeys: 10,
-      builder: (storage) => SaadiWordleScreen(storage: storage),
+      builder: (storage) => WordSearchScreen(storage: storage),
     ),
     MiniGameDefinition(
       id: 'connections',
       title: 'پیوندها (۴×۴ تله‌دار)',
       subtitle: 'دسته‌بندی ۱۶ کلمه در ۴ گروه با تله‌های معنایی (حداکثر ۴ خطا)',
-      rewardLabel: '+۱۰۰ سکه در هر مرحله و +۱ کلید هر ۲ برد 🔑',
+      rewardLabel: '\u2066+۱۰۰\u2069 سکه در هر مرحله و \u2066+۱\u2069 کلید هر ۲ برد 🔑',
       icon: Icons.hub_rounded,
       accentColor: const Color(0xFFF59E0B),
       requiredKeys: 20,
@@ -55,7 +55,7 @@ class MiniGameRegistry {
       id: 'codeword',
       title: 'جدول رمزی (Codeword)',
       subtitle: 'رمزگشایی جدول متقاطع بدون سرنخ متنی؛ هر عدد یک حرف یکتا',
-      rewardLabel: '+۱۲۰ سکه و +۱ کلید در هر جدول 🔑',
+      rewardLabel: '\u2066+۱۲۰\u2069 سکه و \u2066+۱\u2069 کلید در هر جدول 🔑',
       icon: Icons.grid_4x4_rounded,
       accentColor: const Color(0xFFA855F7),
       requiredKeys: 35,

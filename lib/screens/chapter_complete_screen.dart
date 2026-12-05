@@ -197,7 +197,7 @@ class _ChapterCompleteScreenState extends State<ChapterCompleteScreen>
                                   icon: Icons.monetization_on_rounded,
                                   iconColor: const Color(0xFFFBBF24),
                                   label:
-                                      '+${widget.chapterBonusCoins + widget.levelRewardCoins} سکه',
+                                      '\u2066+${widget.chapterBonusCoins + widget.levelRewardCoins}\u2069 سکه',
                                   sublabel:
                                       '(${widget.chapterBonusCoins} فصل + ${widget.levelRewardCoins} مرحله)',
                                 ),
@@ -205,7 +205,7 @@ class _ChapterCompleteScreenState extends State<ChapterCompleteScreen>
                                 _rewardChip(
                                   icon: Icons.vpn_key_rounded,
                                   iconColor: const Color(0xFFC084FC),
-                                  label: '+${widget.chapterBonusKeys} کلید',
+                                  label: '\u2066+${widget.chapterBonusKeys}\u2069 کلید',
                                   sublabel: 'برای عمارت خان‌دایی',
                                 ),
                               ],
@@ -216,7 +216,7 @@ class _ChapterCompleteScreenState extends State<ChapterCompleteScreen>
                                 _rewardChip(
                                   icon: Icons.monetization_on_rounded,
                                   iconColor: const Color(0xFFFBBF24),
-                                  label: '+${widget.levelRewardCoins} سکه',
+                                  label: '\u2066+${widget.levelRewardCoins}\u2069 سکه',
                                   sublabel: 'جایزه تکرار مرحله',
                                 ),
                                 const SizedBox(height: 6),

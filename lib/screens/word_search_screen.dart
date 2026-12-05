@@ -412,7 +412,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
           ),
         ),
         content: Text(
-          'همه‌ی کلمه‌های موضوع «${_currentPack.theme}» رو پیدا کردی!\n\n+$_roundRewardCoins سکه 🪙\n+۱ کلید طلایی 🔑',
+          'همه‌ی کلمه‌های موضوع «${_currentPack.theme}» رو پیدا کردی!\n\n\u2066+$_roundRewardCoins\u2069 سکه 🪙\n\u2066+۱\u2069 کلید طلایی 🔑',
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.white70, height: 1.6),
         ),

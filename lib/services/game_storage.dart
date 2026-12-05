@@ -73,7 +73,12 @@ class GameStorage {
     return list.toSet();
   }
 
-  bool isRoomUnlocked(String roomId) => unlockedRooms.contains(roomId);
+  bool isRoomUnlocked(String roomId) {
+    final rooms = unlockedRooms;
+    if (rooms.contains(roomId)) return true;
+    if (roomId == 'word_search' && rooms.contains('saadi_wordle')) return true;
+    return false;
+  }
 
   Future<bool> unlockRoom(String roomId, int cost) async {
     if (isRoomUnlocked(roomId)) return true;

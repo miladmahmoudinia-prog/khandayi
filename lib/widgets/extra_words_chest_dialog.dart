@@ -104,7 +104,7 @@ class _ExtraWordsChestDialogState extends State<ExtraWordsChestDialog> {
                 const SizedBox(height: 6),
                 Text(
                   _claimedJustNow
-                      ? 'آفرین! +$_lastClaimedCoins سکه گرفتی! صندوق بعدی با $target کلمه پر می‌شه.'
+                      ? 'آفرین! \u2066+$_lastClaimedCoins\u2069 سکه گرفتی! صندوق بعدی با $target کلمه پر می‌شه.'
                       : 'کلمات درستِ خارج از جدول توی این صندوق جمع می‌شن. هر بار که پر بشه جایزهٔ سکه‌ات بیشتر می‌شه!',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -182,7 +182,7 @@ class _ExtraWordsChestDialogState extends State<ExtraWordsChestDialog> {
                           ),
                           const SizedBox(width: 3),
                           Text(
-                            '+$reward',
+                            '\u2066+$reward\u2069',
                             style: const TextStyle(
                               color: Color(0xFFFDE68A),
                               fontWeight: FontWeight.w800,
@@ -261,7 +261,7 @@ class _ExtraWordsChestDialogState extends State<ExtraWordsChestDialog> {
                     ),
                     child: Text(
                       canClaim
-                          ? 'دریافت جایزه (+$reward سکه) 🎉'
+                          ? 'دریافت جایزه (\u2066+$reward\u2069 سکه) 🎉'
                           : 'ادامه بازی',
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
