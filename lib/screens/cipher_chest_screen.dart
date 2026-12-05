@@ -51,7 +51,9 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
   late String _secret;
   late String _clue;
   final List<String> _guesses = [];
-  String _currentInput = '';
+  List<String> _currentChars = List<String>.filled(_wordLen, '');
+  int _selectedIndex = 0;
+  final Set<int> _revealedPositions = {};
   bool _won = false;
   bool _lost = false;
   bool _clueRevealed = false;
@@ -69,7 +71,9 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
     _secret = entry.$1;
     _clue = entry.$2;
     _guesses.clear();
-    _currentInput = '';
+    _currentChars = List<String>.filled(_wordLen, '');
+    _selectedIndex = 0;
+    _revealedPositions.clear();
     _won = false;
     _lost = false;
     _clueRevealed = false;
@@ -77,36 +81,82 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
         'صندوقچه شماره ${widget.storage.cipherSolvedCount + 1}: رمز ۴ حرفی رو حدس بزن! سبز = جای درست، زرد = حرف درست جای غلط.';
   }
 
-  void _onKeyTap(String ch) {
+  void _selectCell(int index) {
     if (_won || _lost) return;
-    if (_currentInput.length >= _wordLen) return;
     HapticFeedback.selectionClick();
     setState(() {
-      _currentInput += ch;
+      if (_selectedIndex == index && _currentChars[index].isNotEmpty) {
+        _currentChars[index] = '';
+      } else {
+        _selectedIndex = index;
+      }
+    });
+  }
+
+  void _onKeyTap(String ch) {
+    if (_won || _lost) return;
+    HapticFeedback.selectionClick();
+    setState(() {
+      _currentChars[_selectedIndex] = ch;
+      // Advance to the next empty slot, or next slot if none empty
+      int next = _selectedIndex;
+      for (int offset = 1; offset <= _wordLen; offset++) {
+        final idx = (_selectedIndex + offset) % _wordLen;
+        if (_currentChars[idx].isEmpty) {
+          next = idx;
+          break;
+        }
+      }
+      if (next == _selectedIndex && _selectedIndex < _wordLen - 1) {
+        next = _selectedIndex + 1;
+      }
+      _selectedIndex = next;
     });
   }
 
   void _onBackspace() {
-    if (_won || _lost || _currentInput.isEmpty) return;
+    if (_won || _lost) return;
     HapticFeedback.selectionClick();
     setState(() {
-      _currentInput = _currentInput.substring(0, _currentInput.length - 1);
+      if (_currentChars[_selectedIndex].isNotEmpty) {
+        _currentChars[_selectedIndex] = '';
+      } else {
+        for (int i = _selectedIndex - 1; i >= 0; i--) {
+          if (_currentChars[i].isNotEmpty) {
+            _currentChars[i] = '';
+            _selectedIndex = i;
+            return;
+          }
+        }
+        for (int i = _wordLen - 1; i >= 0; i--) {
+          if (_currentChars[i].isNotEmpty) {
+            _currentChars[i] = '';
+            _selectedIndex = i;
+            return;
+          }
+        }
+      }
     });
   }
 
   Future<void> _onSubmit() async {
     if (_won || _lost) return;
-    if (_currentInput.length < _wordLen) {
+    if (_currentChars.any((c) => c.isEmpty)) {
       setState(() {
         _mascotMsg = 'باید هر ۴ حرف رو کامل کنی رفیق!';
       });
       return;
     }
 
-    final guess = _currentInput;
+    final guess = _currentChars.join();
     setState(() {
       _guesses.add(guess);
-      _currentInput = '';
+      _currentChars = List<String>.filled(_wordLen, '');
+      for (final pos in _revealedPositions) {
+        _currentChars[pos] = _secret[pos];
+      }
+      _selectedIndex = _currentChars.indexOf('');
+      if (_selectedIndex == -1) _selectedIndex = 0;
     });
 
     if (guess == _secret) {
@@ -136,16 +186,45 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
   }
 
   Future<void> _buyClue() async {
-    if (_clueRevealed || _won || _lost) return;
-    if (widget.storage.coins < 20) {
-      setState(() => _mascotMsg = 'برای سرنخ صندوقچه ۲۰ سکه لازمه!');
+    if (_won || _lost) return;
+    if (!_clueRevealed) {
+      if (widget.storage.coins < 20) {
+        setState(() => _mascotMsg = 'برای سرنخ صندوقچه ۲۰ سکه لازمه!');
+        return;
+      }
+      await widget.storage.addCoins(-20);
+      if (!mounted) return;
+      setState(() {
+        _clueRevealed = true;
+        _mascotMsg = '💡 سرنخ خان‌دایی باز شد! بالای جدول همیشه می‌مونه.';
+      });
       return;
     }
-    await widget.storage.addCoins(-20);
+
+    // Second-tier hint: reveal one unrevealed letter for 30 coins
+    final unrevealed = <int>[];
+    for (int i = 0; i < _wordLen; i++) {
+      if (!_revealedPositions.contains(i)) unrevealed.add(i);
+    }
+    if (unrevealed.isEmpty) {
+      setState(() => _mascotMsg = 'همه‌ی حروف رمز کشف شدن!');
+      return;
+    }
+    if (widget.storage.coins < 30) {
+      setState(() => _mascotMsg = 'برای کشف یک حرف ۳۰ سکه لازمه!');
+      return;
+    }
+    await widget.storage.addCoins(-30);
     if (!mounted) return;
+    final pos = unrevealed.first;
+    HapticFeedback.mediumImpact();
     setState(() {
-      _clueRevealed = true;
-      _mascotMsg = '💡 سرنخ خان‌دایی: $_clue';
+      _revealedPositions.add(pos);
+      _currentChars[pos] = _secret[pos];
+      final nextEmpty = _currentChars.indexOf('');
+      if (nextEmpty != -1) _selectedIndex = nextEmpty;
+      _mascotMsg =
+          '🔍 حرف شماره ${pos + 1} رمز «${_secret[pos]}» هست! برات تو جدول گذاشتمش.';
     });
   }
 
@@ -212,7 +291,7 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
         backgroundColor: const Color(0xFF0B2536),
         title: const Text(
           'صندوقچه رمز خان‌دایی',
-          style: TextStyle(fontWeight: FontWeight.w800),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
         ),
         centerTitle: true,
         actions: [
@@ -261,7 +340,39 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
                         ? KhanDayiMood.clue
                         : KhanDayiMood.unlock,
               ),
-              const SizedBox(height: 12),
+              if (_clueRevealed) ...[
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F2C3F),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFF2EC4B6).withValues(alpha: 0.7),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.lightbulb_rounded,
+                          color: Color(0xFFFBBF24), size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'سرنخ: $_clue',
+                          style: const TextStyle(
+                            color: Color(0xFFE2E8F0),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 10),
 
               // 5x4 Guess Grid
               Expanded(
@@ -307,11 +418,22 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
                 Row(
                   children: [
                     OutlinedButton.icon(
-                      onPressed: _clueRevealed ? null : _buyClue,
-                      icon: const Icon(Icons.lightbulb_rounded,
-                          size: 18, color: Color(0xFFFBBF24)),
+                      onPressed: _revealedPositions.length >= _wordLen
+                          ? null
+                          : _buyClue,
+                      icon: Icon(
+                        _clueRevealed
+                            ? Icons.auto_fix_high_rounded
+                            : Icons.lightbulb_rounded,
+                        size: 18,
+                        color: const Color(0xFFFBBF24),
+                      ),
                       label: Text(
-                        _clueRevealed ? 'سرنخ باز شد' : 'سرنخ (۲۰)',
+                        !_clueRevealed
+                            ? 'سرنخ (۲۰)'
+                            : _revealedPositions.length >= _wordLen
+                                ? 'کامل شد'
+                                : 'کشف حرف (۳۰)',
                         style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
@@ -411,14 +533,9 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
 
   Widget _buildGuessRow(int row) {
     final isSubmitted = row < _guesses.length;
-    final isCurrent = row == _guesses.length;
-    final word = isSubmitted
-        ? _guesses[row]
-        : isCurrent
-            ? _currentInput
-            : '';
+    final isCurrent = row == _guesses.length && !_won && !_lost;
     final eval = isSubmitted
-        ? _evaluate(word)
+        ? _evaluate(_guesses[row])
         : List<_LetterState>.filled(_wordLen, _LetterState.empty);
 
     return Directionality(
@@ -429,30 +546,41 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             for (int i = 0; i < _wordLen; i++)
-              AnimatedContainer(
-                duration: Duration(milliseconds: 220 + i * 60),
-                width: math.min(58, MediaQuery.of(context).size.width * 0.14),
-                height: 54,
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isSubmitted
-                      ? _stateColor(eval[i])
-                      : const Color(0xFF0F2C3F),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isCurrent && i == _currentInput.length
-                        ? const Color(0xFFFBBF24)
-                        : Colors.white24,
-                    width: isCurrent && i == _currentInput.length ? 2 : 1.4,
+              GestureDetector(
+                onTap: isCurrent ? () => _selectCell(i) : null,
+                child: AnimatedContainer(
+                  duration: Duration(milliseconds: 220 + i * 60),
+                  width: math.min(58, MediaQuery.of(context).size.width * 0.14),
+                  height: 54,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: isSubmitted
+                        ? _stateColor(eval[i])
+                        : isCurrent && _revealedPositions.contains(i)
+                            ? const Color(0xFF10B981).withValues(alpha: 0.28)
+                            : const Color(0xFF0F2C3F),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isCurrent && i == _selectedIndex
+                          ? const Color(0xFFFBBF24)
+                          : isCurrent && _revealedPositions.contains(i)
+                              ? const Color(0xFF10B981)
+                              : Colors.white24,
+                      width: isCurrent && i == _selectedIndex ? 2.2 : 1.4,
+                    ),
                   ),
-                ),
-                child: Text(
-                  i < word.length ? word[i] : '',
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                  child: Text(
+                    isSubmitted
+                        ? _guesses[row][i]
+                        : isCurrent
+                            ? _currentChars[i]
+                            : '',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
