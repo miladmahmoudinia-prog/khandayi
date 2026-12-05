@@ -10,6 +10,7 @@ class GameStorage {
   static const _kLevelStatePrefix = 'kd_level_state_';
   static const _kGoldenClaimed = 'kd_golden_claimed';
   static const _kCipherSolved = 'kd_cipher_solved';
+  static const _kCipherState = 'kd_cipher_state';
   static const _kPuzzlePieces = 'kd_puzzle_pieces';
   static const _kPuzzleCompleted = 'kd_puzzle_completed';
   static const _kProverbBest = 'kd_proverb_best';
@@ -77,7 +78,37 @@ class GameStorage {
   Future<int> incrementCipherSolved() async {
     final next = cipherSolvedCount + 1;
     await _prefs.setInt(_kCipherSolved, next);
+    await clearCipherRoundState();
     return next;
+  }
+
+  Map<String, dynamic> loadCipherRoundState() {
+    final raw = _prefs.getString(_kCipherState);
+    if (raw == null) return {};
+    try {
+      return jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> saveCipherRoundState({
+    required int round,
+    required List<String> guesses,
+    required bool clueRevealed,
+    required Set<int> revealedPositions,
+  }) async {
+    final payload = jsonEncode({
+      'round': round,
+      'guesses': guesses,
+      'clueRevealed': clueRevealed,
+      'revealedPositions': revealedPositions.toList(),
+    });
+    await _prefs.setString(_kCipherState, payload);
+  }
+
+  Future<void> clearCipherRoundState() async {
+    await _prefs.remove(_kCipherState);
   }
 
   // ---- Mini-game 2: Mansion 3x3 Art Puzzle ----

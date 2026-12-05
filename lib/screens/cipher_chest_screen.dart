@@ -65,8 +65,9 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
     _initRound();
   }
 
-  void _initRound() {
-    final idx = widget.storage.cipherSolvedCount % _secrets.length;
+  void _initRound({bool forceFresh = false}) {
+    final roundNum = widget.storage.cipherSolvedCount;
+    final idx = roundNum % _secrets.length;
     final entry = _secrets[idx];
     _secret = entry.$1;
     _clue = entry.$2;
@@ -77,8 +78,54 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
     _won = false;
     _lost = false;
     _clueRevealed = false;
+
+    if (!forceFresh) {
+      final saved = widget.storage.loadCipherRoundState();
+      if (saved['round'] == roundNum) {
+        final savedGuesses = (saved['guesses'] as List<dynamic>? ?? [])
+            .map((e) => e.toString())
+            .toList();
+        _guesses.addAll(savedGuesses);
+        _clueRevealed = saved['clueRevealed'] == true;
+        final savedPos = (saved['revealedPositions'] as List<dynamic>? ?? [])
+            .map((e) => e is int ? e : int.tryParse(e.toString()))
+            .whereType<int>();
+        _revealedPositions.addAll(savedPos);
+        for (final pos in _revealedPositions) {
+          if (pos >= 0 && pos < _wordLen) {
+            _currentChars[pos] = _secret[pos];
+          }
+        }
+        final nextEmpty = _currentChars.indexOf('');
+        _selectedIndex = nextEmpty == -1 ? 0 : nextEmpty;
+
+        if (_guesses.length >= _maxAttempts &&
+            (_guesses.isEmpty || _guesses.last != _secret)) {
+          _lost = true;
+          _mascotMsg =
+              'اوه! رمز صندوقچه «$_secret» بود. یه بار دیگه امتحان کن!';
+          return;
+        }
+        if (_guesses.isNotEmpty) {
+          final left = _maxAttempts - _guesses.length;
+          _mascotMsg =
+              'ادامه‌ی صندوقچه شماره ${roundNum + 1}! هنوز $left فرصت دیگه داری.';
+          return;
+        }
+      }
+    }
+
     _mascotMsg =
-        'صندوقچه شماره ${widget.storage.cipherSolvedCount + 1}: رمز ۴ حرفی رو حدس بزن! سبز = جای درست، زرد = حرف درست جای غلط.';
+        'صندوقچه شماره ${roundNum + 1}: رمز ۴ حرفی رو حدس بزن! سبز = جای درست، زرد = حرف درست جای غلط.';
+  }
+
+  Future<void> _persistRound() async {
+    await widget.storage.saveCipherRoundState(
+      round: widget.storage.cipherSolvedCount,
+      guesses: _guesses,
+      clueRevealed: _clueRevealed,
+      revealedPositions: _revealedPositions,
+    );
   }
 
   void _selectCell(int index) {
@@ -172,12 +219,16 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
       });
     } else if (_guesses.length >= _maxAttempts) {
       HapticFeedback.vibrate();
+      await _persistRound();
+      if (!mounted) return;
       setState(() {
         _lost = true;
         _mascotMsg = 'اوه! رمز صندوقچه «$_secret» بود. یه بار دیگه امتحان کن!';
       });
     } else {
       HapticFeedback.mediumImpact();
+      await _persistRound();
+      if (!mounted) return;
       final left = _maxAttempts - _guesses.length;
       setState(() {
         _mascotMsg = 'نزدیک شدی! هنوز $left فرصت دیگه داری.';
@@ -198,6 +249,7 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
         _clueRevealed = true;
         _mascotMsg = '💡 سرنخ خان‌دایی باز شد! بالای جدول همیشه می‌مونه.';
       });
+      await _persistRound();
       return;
     }
 
@@ -226,6 +278,7 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
       _mascotMsg =
           '🔍 حرف شماره ${pos + 1} رمز «${_secret[pos]}» هست! برات تو جدول گذاشتمش.';
     });
+    await _persistRound();
   }
 
   List<_LetterState> _evaluate(String guess) {
@@ -394,7 +447,11 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton.icon(
-                      onPressed: () => setState(_initRound),
+                      onPressed: () async {
+                        await widget.storage.clearCipherRoundState();
+                        if (!mounted) return;
+                        setState(() => _initRound(forceFresh: true));
+                      },
                       icon: const Icon(Icons.lock_open_rounded),
                       label: Text(
                         _won ? 'صندوقچه بعدی ←' : 'تلاش دوباره',
