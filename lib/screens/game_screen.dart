@@ -191,12 +191,13 @@ class _GameScreenState extends State<GameScreen> {
       await widget.storage.incrementBonusWords();
       await _persistProgress();
       final chestFull = widget.storage.canClaimExtraWordsChest;
-      final progress = widget.storage.extraWordsChestProgress;
+      final progress = widget.storage.extraWordsChestCount;
+      final target = widget.storage.extraWordsChestTarget;
       setState(() {});
       _showToast(
         chestFull
             ? '🎁 صندوق کلمات اضافی پر شد! بزن روش جایزه‌تو بگیر!'
-            : '🌟 کلمه اضافه «$word» به صندوق رفت ($progress/${GameStorage.extraWordsChestTarget})',
+            : '🌟 کلمه اضافه «$word» به صندوق رفت ($progress/$target)',
         chestFull ? const Color(0xFF16A34A) : const Color(0xFFD97706),
       );
       return;
