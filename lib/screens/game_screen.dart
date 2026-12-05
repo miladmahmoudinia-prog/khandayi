@@ -565,12 +565,12 @@ class _GameScreenState extends State<GameScreen> {
 
                 // Bottom Controls + Wheel
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  padding: const EdgeInsets.fromLTRB(10, 4, 10, 14),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Left Column: Golden Clue (15) + Random Letter (25)
+                      // Left Column (RTL: Right side): Golden Clue (15) + Random Letter (25)
                       Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -592,17 +592,26 @@ class _GameScreenState extends State<GameScreen> {
                         ],
                       ),
 
-                      // Center Letter Wheel
-                      LetterWheel(
-                        letters: _wheelLetters,
-                        accentColor: const Color(0xFFF59E0B),
-                        onSelectionChanged: (w) =>
-                            setState(() => _previewWord = w),
-                        onWordSubmitted: _onWordSubmitted,
-                        onShuffle: _shuffleLetters,
+                      const SizedBox(width: 6),
+
+                      // Center Letter Wheel (scales down gracefully on narrow screens)
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: LetterWheel(
+                            letters: _wheelLetters,
+                            accentColor: const Color(0xFFF59E0B),
+                            onSelectionChanged: (w) =>
+                                setState(() => _previewWord = w),
+                            onWordSubmitted: _onWordSubmitted,
+                            onShuffle: _shuffleLetters,
+                          ),
+                        ),
                       ),
 
-                      // Right Hint: Target Cell (40 coins)
+                      const SizedBox(width: 6),
+
+                      // Right Hint (RTL: Left side): Target Cell (40 coins)
                       _buildActionFab(
                         icon: Icons.touch_app_rounded,
                         label: '${GameStorage.targetHintCost}',
@@ -632,8 +641,8 @@ class _GameScreenState extends State<GameScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 52,
-            height: 52,
+            width: 46,
+            height: 46,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: active

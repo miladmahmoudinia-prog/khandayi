@@ -270,7 +270,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
     );
     final dx = localPos.dx - startCenter.dx;
     final dy = localPos.dy - startCenter.dy;
-    final dist = math.hypot(dx, dy);
+    final dist = math.sqrt(dx * dx + dy * dy);
 
     if (dist < cellSize * 0.35) {
       return [start];
