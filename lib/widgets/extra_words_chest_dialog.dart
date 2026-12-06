@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/game_storage.dart';
 import 'khandayi_mascot.dart';
+import '../utils/persian_digits.dart';
 
 /// Dialog for the Extra Words Treasure Chest ("صندوق کلمات اضافی"),
 /// inspired by Amirza's sugar bowl: collects valid extra words,
@@ -104,7 +105,7 @@ class _ExtraWordsChestDialogState extends State<ExtraWordsChestDialog> {
                 const SizedBox(height: 6),
                 Text(
                   _claimedJustNow
-                      ? 'آفرین! \u2066+$_lastClaimedCoins\u2069 سکه گرفتی! صندوق بعدی با $target کلمه پر می‌شه.'
+                      ? 'آفرین! \u2066+${_lastClaimedCoins.fa}\u2069 سکه گرفتی! صندوق بعدی با ${target.fa} کلمه پر می‌شه.'
                       : 'کلمات درستِ خارج از جدول توی این صندوق جمع می‌شن. هر بار که پر بشه جایزهٔ سکه‌ات بیشتر می‌شه!',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -127,7 +128,7 @@ class _ExtraWordsChestDialogState extends State<ExtraWordsChestDialog> {
                     border: Border.all(color: Colors.white12),
                   ),
                   child: Text(
-                    'تعداد: $count / $target',
+                    'تعداد: ${count.fa} / ${target.fa}',
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
@@ -182,7 +183,7 @@ class _ExtraWordsChestDialogState extends State<ExtraWordsChestDialog> {
                           ),
                           const SizedBox(width: 3),
                           Text(
-                            '\u2066+$reward\u2069',
+                            '\u2066+${reward.fa}\u2069',
                             style: const TextStyle(
                               color: Color(0xFFFDE68A),
                               fontWeight: FontWeight.w800,
@@ -261,7 +262,7 @@ class _ExtraWordsChestDialogState extends State<ExtraWordsChestDialog> {
                     ),
                     child: Text(
                       canClaim
-                          ? 'دریافت جایزه (\u2066+$reward\u2069 سکه) 🎉'
+                          ? 'دریافت جایزه (\u2066+${reward.fa}\u2069 سکه) 🎉'
                           : 'ادامه بازی',
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,

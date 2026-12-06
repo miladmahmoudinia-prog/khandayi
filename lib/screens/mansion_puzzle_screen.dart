@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/game_storage.dart';
 import '../widgets/khandayi_mascot.dart';
+import '../utils/persian_digits.dart';
 
 /// 3x3 Interactive Art Puzzle ("تابلوی گمشده عمارت").
 /// Players unlock puzzle pieces by cracking Cipher Chests or spending keys,
@@ -129,7 +130,7 @@ class _MansionPuzzleScreenState extends State<MansionPuzzleScreen> {
                         color: Color(0xFFFBBF24), size: 17),
                     const SizedBox(width: 4),
                     Text(
-                      '${widget.storage.keys}',
+                      widget.storage.keys.fa,
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 14,
@@ -149,7 +150,7 @@ class _MansionPuzzleScreenState extends State<MansionPuzzleScreen> {
             children: [
               KhanDayiMascot(
                 compact: true,
-                title: _solved ? 'شاهکار کامل شد! 🏆' : 'پازل عمارت ($pieces از ۹ تکه)',
+                title: _solved ? 'شاهکار کامل شد! 🏆' : 'پازل عمارت (${pieces.fa} از ۹ تکه)',
                 message: _solved
                     ? 'تابلوی عمارت خان‌دایی رو کامل کردی و ۴۵ سکه جایزه گرفتی!'
                     : pieces < 9

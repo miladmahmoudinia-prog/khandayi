@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/game_storage.dart';
 import '../widgets/khandayi_mascot.dart';
+import '../utils/persian_digits.dart';
 
 class CipherChestScreen extends StatefulWidget {
   final GameStorage storage;
@@ -109,14 +110,14 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
         if (_guesses.isNotEmpty) {
           final left = _maxAttempts - _guesses.length;
           _mascotMsg =
-              'ادامه‌ی صندوقچه شماره ${roundNum + 1}! هنوز $left فرصت دیگه داری.';
+              'ادامه‌ی صندوقچه شماره ${(roundNum + 1).fa}! هنوز ${left.fa} فرصت دیگه داری.';
           return;
         }
       }
     }
 
     _mascotMsg =
-        'صندوقچه شماره ${roundNum + 1}: رمز ۴ حرفی رو حدس بزن! سبز = جای درست، زرد = حرف درست جای غلط.';
+        'صندوقچه شماره ${(roundNum + 1).fa}: رمز ۴ حرفی رو حدس بزن! سبز = جای درست، زرد = حرف درست جای غلط.';
   }
 
   Future<void> _persistRound() async {
@@ -237,7 +238,7 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
       if (!mounted) return;
       final left = _maxAttempts - _guesses.length;
       setState(() {
-        _mascotMsg = 'نزدیک شدی! هنوز $left فرصت دیگه داری.';
+        _mascotMsg = 'نزدیک شدی! هنوز ${left.fa} فرصت دیگه داری.';
       });
     }
   }
@@ -282,7 +283,7 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
       final nextEmpty = _currentChars.indexOf('');
       if (nextEmpty != -1) _selectedIndex = nextEmpty;
       _mascotMsg =
-          '🔍 حرف شماره ${pos + 1} رمز «${_secret[pos]}» هست! برات تو جدول گذاشتمش.';
+          '🔍 حرف شماره ${(pos + 1).fa} رمز «${_secret[pos]}» هست! برات تو جدول گذاشتمش.';
     });
     await _persistRound();
   }
@@ -371,7 +372,7 @@ class _CipherChestScreenState extends State<CipherChestScreen> {
                         color: Color(0xFFFBBF24), size: 18),
                     const SizedBox(width: 4),
                     Text(
-                      '${widget.storage.coins}',
+                      widget.storage.coins.fa,
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 14,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/game_storage.dart';
 import 'khandayi_mascot.dart';
+import '../utils/persian_digits.dart';
 
 /// Reusable Coin Shop bottom sheet accessible from every screen.
 class CoinShopSheet {
@@ -50,7 +51,7 @@ class CoinShopSheet {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'موجودی فعلی شما: ${storage.coins} سکه',
+                  'موجودی فعلی شما: ${storage.coins.fa} سکه',
                   style: const TextStyle(
                     color: Color(0xFFFDE68A),
                     fontWeight: FontWeight.w700,
@@ -236,7 +237,7 @@ class CoinShopPill extends StatelessWidget {
             ),
             const SizedBox(width: 5),
             Text(
-              '$coins',
+              coins.fa,
               style: const TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 14,

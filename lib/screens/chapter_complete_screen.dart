@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/game_models.dart';
+import '../utils/persian_digits.dart';
 import '../widgets/khandayi_mascot.dart';
 
 class ChapterCompleteScreen extends StatefulWidget {
@@ -84,14 +85,14 @@ class _ChapterCompleteScreenState extends State<ChapterCompleteScreen>
             ),
             SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                 child: Column(
                   children: [
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 2),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
-                        vertical: 6,
+                        vertical: 5,
                       ),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
@@ -108,7 +109,7 @@ class _ChapterCompleteScreenState extends State<ChapterCompleteScreen>
                       child: Text(
                         isFinal
                             ? '🏆 افتخار بزرگ خان‌دایی'
-                            : '✨ پایان فصل ${widget.completedChapter.id} ✨',
+                            : '✨ پایان فصل ${widget.completedChapter.id.fa} ✨',
                         style: const TextStyle(
                           color: Color(0xFF1E293B),
                           fontWeight: FontWeight.w900,
@@ -116,41 +117,41 @@ class _ChapterCompleteScreenState extends State<ChapterCompleteScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
                     Text(
                       isFinal
                           ? 'همه ۵ فصل کامل شد!'
                           : 'فصل «${widget.completedChapter.title}» تموم شد!',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontSize: 24,
+                        fontSize: 22,
                         fontWeight: FontWeight.w900,
                         color: Color(0xFFFDE68A),
-                        height: 1.3,
+                        height: 1.25,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
                       isFinal
                           ? 'دمت گرم استاد! هر ۱۰۰ مرحله‌ی خان‌دایی رو با موفقیت فتح کردی.'
                           : 'عالی بودی! همه ۲۰ مرحله‌ی این فصل رو با موفقیت پشت سر گذاشتی.',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 13,
                         color: Colors.white70,
-                        height: 1.5,
+                        height: 1.45,
                       ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 8),
 
                     // Celebrating Khan-Dayi
                     const AnimatedKhanDayiAvatar(
-                      size: 162,
+                      size: 132,
                       mood: KhanDayiMood.celebrate,
                       accentColor: Color(0xFFFBBF24),
                       showSparkles: true,
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
 
                     // Special Chapter Reward Card
                     Container(
@@ -197,15 +198,15 @@ class _ChapterCompleteScreenState extends State<ChapterCompleteScreen>
                                   icon: Icons.monetization_on_rounded,
                                   iconColor: const Color(0xFFFBBF24),
                                   label:
-                                      '\u2066+${widget.chapterBonusCoins + widget.levelRewardCoins}\u2069 سکه',
+                                      '\u2066+${(widget.chapterBonusCoins + widget.levelRewardCoins).fa}\u2069 سکه',
                                   sublabel:
-                                      '(${widget.chapterBonusCoins} فصل + ${widget.levelRewardCoins} مرحله)',
+                                      '${widget.chapterBonusCoins.fa} پاداش فصل + ${widget.levelRewardCoins.fa} پاداش مرحله',
                                 ),
                                 const SizedBox(width: 12),
                                 _rewardChip(
                                   icon: Icons.vpn_key_rounded,
                                   iconColor: const Color(0xFFC084FC),
-                                  label: '\u2066+${widget.chapterBonusKeys}\u2069 کلید',
+                                  label: '\u2066+${widget.chapterBonusKeys.fa}\u2069 کلید',
                                   sublabel: 'برای عمارت خان‌دایی',
                                 ),
                               ],
@@ -216,7 +217,7 @@ class _ChapterCompleteScreenState extends State<ChapterCompleteScreen>
                                 _rewardChip(
                                   icon: Icons.monetization_on_rounded,
                                   iconColor: const Color(0xFFFBBF24),
-                                  label: '\u2066+${widget.levelRewardCoins}\u2069 سکه',
+                                  label: '\u2066+${widget.levelRewardCoins.fa}\u2069 سکه',
                                   sublabel: 'جایزه تکرار مرحله',
                                 ),
                                 const SizedBox(height: 6),
@@ -299,7 +300,7 @@ class _ChapterCompleteScreenState extends State<ChapterCompleteScreen>
                                             ),
                                           ),
                                           child: Text(
-                                            'فصل بعدی باز شد • مرحله ${widget.nextLevelId}',
+                                            'فصل بعدی باز شد • مرحله ${widget.nextLevelId.fa}',
                                             style: const TextStyle(
                                               color: Color(0xFF99F6E4),
                                               fontSize: 11,
@@ -309,7 +310,7 @@ class _ChapterCompleteScreenState extends State<ChapterCompleteScreen>
                                         ),
                                         const SizedBox(height: 6),
                                         Text(
-                                          'فصل ${widget.nextChapter!.id}: ${widget.nextChapter!.title}',
+                                          'فصل ${widget.nextChapter!.id.fa}: ${widget.nextChapter!.title}',
                                           style: const TextStyle(
                                             color: Colors.white,
                                             fontSize: 17,
@@ -370,7 +371,7 @@ class _ChapterCompleteScreenState extends State<ChapterCompleteScreen>
                         label: Text(
                           isFinal
                               ? 'بازگشت به خانه'
-                              : 'بریم فصل ${widget.nextChapter!.id} (${widget.nextChapter!.title})',
+                              : 'بریم فصل ${widget.nextChapter!.id.fa} (${widget.nextChapter!.title})',
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w900,

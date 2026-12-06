@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/game_storage.dart';
+import '../utils/persian_digits.dart';
 
 enum _LetterState { empty, absent, present, correct }
 
@@ -156,7 +157,7 @@ class _SaadiWordleScreenState extends State<SaadiWordleScreen> {
     for (int i = 0; i < _wordLen; i++) {
       if (lastStates[i] == _LetterState.correct &&
           candidate[i] != lastGuess[i]) {
-        return 'حالت سخت: حرف «${lastGuess[i]}» باید در جایگاه ${i + 1} بماند!';
+        return 'حالت سخت: حرف «${lastGuess[i]}» باید در جایگاه ${(i + 1).fa} بماند!';
       }
     }
     for (int i = 0; i < _wordLen; i++) {
@@ -191,7 +192,7 @@ class _SaadiWordleScreenState extends State<SaadiWordleScreen> {
     if (_won || _lost) return;
     if (_currentInput.length < _wordLen) {
       HapticFeedback.vibrate();
-      setState(() => _statusMessage = 'باید دقیقاً $_wordLen حرف وارد کنی!');
+      setState(() => _statusMessage = 'باید دقیقاً ${_wordLen.fa} حرف وارد کنی!');
       return;
     }
 
@@ -288,7 +289,7 @@ class _SaadiWordleScreenState extends State<SaadiWordleScreen> {
         appBar: AppBar(
           backgroundColor: const Color(0xFF0B2536),
           title: Text(
-            'سعدی • مرحله ${_puzzleIndex + 1}',
+            'سعدی • مرحله ${(_puzzleIndex + 1).fa}',
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
           centerTitle: true,
@@ -346,7 +347,7 @@ class _SaadiWordleScreenState extends State<SaadiWordleScreen> {
                       ),
                     ),
                     Text(
-                      'حل‌شده: ${widget.storage.saadiSolvedCount}',
+                      'حل‌شده: ${widget.storage.saadiSolvedCount.fa}',
                       style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 12.5,

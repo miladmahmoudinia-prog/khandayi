@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/game_storage.dart';
 import '../widgets/khandayi_mascot.dart';
+import '../utils/persian_digits.dart';
 
 class _WordSearchPack {
   final String theme;
@@ -412,7 +413,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
           ),
         ),
         content: Text(
-          'همه‌ی کلمه‌های موضوع «${_currentPack.theme}» رو پیدا کردی!\n\n\u2066+$_roundRewardCoins\u2069 سکه 🪙\n\u2066+۱\u2069 کلید طلایی 🔑',
+          'همه‌ی کلمه‌های موضوع «${_currentPack.theme}» رو پیدا کردی!\n\n\u2066+${_roundRewardCoins.fa}\u2069 سکه 🪙\n\u2066+۱\u2069 کلید طلایی 🔑',
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.white70, height: 1.6),
         ),
@@ -531,7 +532,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '${widget.storage.coins}',
+                      widget.storage.coins.fa,
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
@@ -558,9 +559,9 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
                 mood: _roundCompleted
                     ? KhanDayiMood.celebrate
                     : KhanDayiMood.clue,
-                title: 'موضوع: ${_currentPack.theme} (مرحله ${_roundIndex + 1})',
+                title: 'موضوع: ${_currentPack.theme} (مرحله ${(_roundIndex + 1).fa})',
                 message:
-                    'اسم‌های پنهان مربوط به «${_currentPack.theme}» رو توی جدول پیدا کن و بکش! ($foundCount از $totalCount)',
+                    'اسم‌های پنهان مربوط به «${_currentPack.theme}» رو توی جدول پیدا کن و بکش! (${foundCount.fa} از ${totalCount.fa})',
               ),
               const SizedBox(height: 12),
 

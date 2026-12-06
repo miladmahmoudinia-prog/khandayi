@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/game_storage.dart';
 import '../widgets/khandayi_mascot.dart';
+import '../utils/persian_digits.dart';
 
 class _ProverbEntry {
   final List<String> words;
@@ -184,7 +185,7 @@ class _ProverbRushScreenState extends State<ProverbRushScreen> {
         _score += gained;
         _secondsLeft = (_secondsLeft + 5).clamp(0, 60);
         _feedbackColor = const Color(0xFF10B981);
-        _feedbackMessage = 'درست بود! \u2066+$gained\u2069 امتیاز و \u2066+۵\u2069 ثانیه 🎉';
+        _feedbackMessage = 'درست بود! \u2066+${gained.fa}\u2069 امتیاز و \u2066+۵\u2069 ثانیه 🎉';
         _currentProverbIdx = (_currentProverbIdx + 1) % _proverbs.length;
         _loadProverb();
       });
@@ -238,19 +239,19 @@ class _ProverbRushScreenState extends State<ProverbRushScreen> {
                 children: [
                   _hudPill(
                     Icons.timer_rounded,
-                    '$_secondsLeft ثانیه',
+                    '${_secondsLeft.fa} ثانیه',
                     _secondsLeft <= 10
                         ? const Color(0xFFEF4444)
                         : const Color(0xFF2EC4B6),
                   ),
                   _hudPill(
                     Icons.bolt_rounded,
-                    'امتیاز: $_score',
+                    'امتیاز: ${_score.fa}',
                     const Color(0xFFF59E0B),
                   ),
                   _hudPill(
                     Icons.emoji_events_rounded,
-                    'رکورد: ${widget.storage.proverbBestScore}',
+                    'رکورد: ${widget.storage.proverbBestScore.fa}',
                     const Color(0xFFA855F7),
                   ),
                 ],
@@ -292,7 +293,7 @@ class _ProverbRushScreenState extends State<ProverbRushScreen> {
                 KhanDayiMascot(
                   title: 'وقت تموم شد! 🎉',
                   message:
-                      'امتیازت شد $_score! \u2066+${(_score ~/ 2).clamp(10, 120)}\u2069 سکه ${_score >= 60 ? 'و \u2066+۱\u2069 کلید طلایی 🔑 ' : ''}به دست آوردی!',
+                      'امتیازت شد ${_score.fa}! \u2066+${(_score ~/ 2).clamp(10, 120).fa}\u2069 سکه ${_score >= 60 ? 'و \u2066+۱\u2069 کلید طلایی 🔑 ' : ''}به دست آوردی!',
                   mood: KhanDayiMood.celebrate,
                 ),
                 const SizedBox(height: 24),

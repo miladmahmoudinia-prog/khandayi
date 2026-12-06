@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../utils/persian_digits.dart';
 
 /// Smoothly animates coin/key count changes with a golden pop pulse.
 class AnimatedCoinCounter extends StatefulWidget {
@@ -65,7 +66,7 @@ class _AnimatedCoinCounterState extends State<AnimatedCoinCounter>
         curve: Curves.easeOutCubic,
         builder: (context, val, _) {
           return Text(
-            '${val.round()}',
+            val.round().fa,
             style: widget.style ??
                 const TextStyle(
                   fontWeight: FontWeight.w800,

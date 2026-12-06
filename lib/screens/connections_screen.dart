@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/game_storage.dart';
+import '../utils/persian_digits.dart';
 
 class _ConnectionGroup {
   final String title;
@@ -301,7 +302,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
         appBar: AppBar(
           backgroundColor: const Color(0xFF0B2536),
           title: Text(
-            'پیوندها • مرحله ${_puzzleIndex + 1}',
+            'پیوندها • مرحله ${(_puzzleIndex + 1).fa}',
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
           centerTitle: true,
@@ -531,7 +532,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
                             ),
                           ),
                           child: Text(
-                            'ثبت دسته (${_selected.length}/۴)',
+                            'ثبت دسته (${_selected.length.fa}/۴)',
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                         ),

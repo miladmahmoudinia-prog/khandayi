@@ -3,6 +3,7 @@ import '../models/minigame_models.dart';
 import '../services/game_storage.dart';
 import '../widgets/coin_shop_sheet.dart';
 import '../widgets/khandayi_mascot.dart';
+import '../utils/persian_digits.dart';
 
 /// Extensible hub ("عمارت خان‌دایی") displaying all locked & unlocked nested mini-games.
 class MansionHubScreen extends StatefulWidget {
@@ -121,7 +122,7 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
               ),
             ),
             content: Text(
-              'با پرداخت ${game.requiredKeys} کلید 🔑 این اتاق برای همیشه باز می‌شه و دیگه هیچ‌وقت قفل نمی‌شه. بازش کنیم؟',
+              'با پرداخت ${game.requiredKeys.fa} کلید 🔑 این اتاق برای همیشه باز می‌شه و دیگه هیچ‌وقت قفل نمی‌شه. بازش کنیم؟',
               style: const TextStyle(color: Colors.white70),
             ),
             actions: [
@@ -135,7 +136,7 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
                   backgroundColor: game.accentColor,
                   foregroundColor: const Color(0xFF1E293B),
                 ),
-                child: Text('باز کردن (${game.requiredKeys} 🔑)'),
+                child: Text('باز کردن (${game.requiredKeys.fa} 🔑)'),
               ),
             ],
           ),
@@ -149,7 +150,7 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'برای باز کردن «${game.title}» هنوز $needed کلید 🔑 دیگه لازمه! در مراحل ویژه (هر ۳ مرحله یک‌بار) و با پیدا کردن هر ۳ کلمهٔ اضافه کلید بگیر.',
+              'برای باز کردن «${game.title}» هنوز ${needed.fa} کلید 🔑 دیگه لازمه! در مراحل ویژه (هر ۳ مرحله یک‌بار) و با پیدا کردن هر ۳ کلمهٔ اضافه کلید بگیر.',
             ),
             backgroundColor: const Color(0xFF475569),
           ),
@@ -199,7 +200,7 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
                   child: _statCard(
                     icon: Icons.vpn_key_rounded,
                     label: 'کلیدها',
-                    value: '$keys',
+                    value: keys.fa,
                     color: const Color(0xFFFBBF24),
                   ),
                 ),
@@ -209,7 +210,7 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
                 child: _statCard(
                   icon: Icons.meeting_room_rounded,
                   label: 'اتاق‌های باز',
-                  value: '$unlockedCount/${MiniGameRegistry.all.length}',
+                  value: '${unlockedCount.fa}/${MiniGameRegistry.all.length.fa}',
                   color: const Color(0xFF2EC4B6),
                 ),
               ),
@@ -226,7 +227,7 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
                   child: _statCard(
                     icon: Icons.monetization_on_rounded,
                     label: 'سکه (+ فروشگاه)',
-                    value: '${widget.storage.coins}',
+                    value: widget.storage.coins.fa,
                     color: const Color(0xFFF59E0B),
                   ),
                 ),
@@ -239,7 +240,7 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
             title: 'تالار بازی‌های فکری',
             message: unlockedCount == 0
                 ? 'در مراحل ویژه (هر ۳ مرحله یک‌بار) و با کشف هر ۳ کلمهٔ اضافه کلید 🔑 جمع کن تا این بازی‌های جدی و سخت باز بشن!'
-                : 'تا الان $unlockedCount بازی از ${MiniGameRegistry.all.length} بازیِ فکری رو باز کردی! کدوم چالش رو ادامه می‌دی؟',
+                : 'تا الان ${unlockedCount.fa} بازی از ${MiniGameRegistry.all.length.fa} بازیِ فکری رو باز کردی! کدوم چالش رو ادامه می‌دی؟',
             mood: unlockedCount > 0
                 ? KhanDayiMood.celebrate
                 : KhanDayiMood.unlock,
@@ -428,7 +429,7 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
                         ? 'ورود ←'
                         : keys >= game.requiredKeys
                             ? 'باز کردن 🔓'
-                            : '${game.requiredKeys} 🔑',
+                            : '${game.requiredKeys.fa} 🔑',
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 12.5,
@@ -454,7 +455,7 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
                 ),
                 if (!unlocked)
                   Text(
-                    '$keys از ${game.requiredKeys} کلید',
+                    '${keys.fa} از ${game.requiredKeys.fa} کلید',
                     style: const TextStyle(
                       fontSize: 11.5,
                       color: Color(0xFFFBBF24),

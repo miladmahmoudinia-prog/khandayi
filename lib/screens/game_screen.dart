@@ -11,6 +11,7 @@ import '../widgets/letter_wheel.dart';
 import '../widgets/word_grid.dart';
 import 'chapter_complete_screen.dart';
 import 'mansion_hub_screen.dart';
+import '../utils/persian_digits.dart';
 
 class GameScreen extends StatefulWidget {
   final GameDataBundle bundle;
@@ -197,7 +198,7 @@ class _GameScreenState extends State<GameScreen> {
       _showToast(
         chestFull
             ? '🎁 صندوق کلمات اضافی پر شد! بزن روش جایزه‌تو بگیر!'
-            : '🌟 کلمه اضافه «$word» به صندوق رفت ($progress/$target)',
+            : '🌟 کلمه اضافه «$word» به صندوق رفت (${progress.fa}/${target.fa})',
         chestFull ? const Color(0xFF16A34A) : const Color(0xFFD97706),
       );
       return;
@@ -225,7 +226,7 @@ class _GameScreenState extends State<GameScreen> {
     }
     if (widget.storage.coins < GameStorage.clueHintCost) {
       _showToast(
-        'سکه کافی نداری! (${GameStorage.clueHintCost} سکه لازمه)',
+        'سکه کافی نداری! (${GameStorage.clueHintCost.fa} سکه لازمه)',
         const Color(0xFFDC2626),
       );
       return;
@@ -244,7 +245,7 @@ class _GameScreenState extends State<GameScreen> {
   Future<void> _useRandomHint() async {
     if (widget.storage.coins < GameStorage.randomHintCost) {
       _showToast(
-        'سکه کافی نداری! (${GameStorage.randomHintCost} سکه لازمه)',
+        'سکه کافی نداری! (${GameStorage.randomHintCost.fa} سکه لازمه)',
         const Color(0xFFDC2626),
       );
       return;
@@ -276,7 +277,7 @@ class _GameScreenState extends State<GameScreen> {
   void _toggleTargetHintMode() {
     if (!_targetHintMode && widget.storage.coins < GameStorage.targetHintCost) {
       _showToast(
-        'سکه کافی نداری! (${GameStorage.targetHintCost} سکه لازمه)',
+        'سکه کافی نداری! (${GameStorage.targetHintCost.fa} سکه لازمه)',
         const Color(0xFFDC2626),
       );
       return;
@@ -382,7 +383,7 @@ class _GameScreenState extends State<GameScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              isFinal ? 'تبریک استاد بزرگ! 🏆' : 'مرحله $_levelId حل شد! 🎉',
+              isFinal ? 'تبریک استاد بزرگ! 🏆' : 'مرحله ${_levelId.fa} حل شد! 🎉',
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
@@ -405,7 +406,7 @@ class _GameScreenState extends State<GameScreen> {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Text(
-                '\u2066+${_level.rewardCoins}\u2069 سکه جایزه',
+                '\u2066+${_level.rewardCoins.fa}\u2069 سکه جایزه',
                 style: const TextStyle(
                   color: Color(0xFFFDE68A),
                   fontWeight: FontWeight.w800,
@@ -492,7 +493,7 @@ class _GameScreenState extends State<GameScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'مرحله $_levelId',
+                              'مرحله ${_levelId.fa}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 18,
@@ -534,7 +535,7 @@ class _GameScreenState extends State<GameScreen> {
                                   color: Color(0xFFFBBF24), size: 18),
                               const SizedBox(width: 4),
                               Text(
-                                '${widget.storage.keys}',
+                                widget.storage.keys.fa,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 14,
@@ -674,7 +675,7 @@ class _GameScreenState extends State<GameScreen> {
                                     ? 'پیدا شد'
                                     : (_clueRevealed
                                         ? 'باز شد'
-                                        : '${GameStorage.clueHintCost}'),
+                                        : GameStorage.clueHintCost.fa),
                                 active: goldenFound || _clueRevealed,
                                 activeColor: goldenFound
                                     ? const Color(0xFF16A34A)
@@ -687,7 +688,7 @@ class _GameScreenState extends State<GameScreen> {
                           _buildActionFab(
                             icon: Icons.lightbulb_rounded,
                             title: 'یک حرف',
-                            costLabel: '${GameStorage.randomHintCost}',
+                            costLabel: GameStorage.randomHintCost.fa,
                             active: false,
                             onTap: _useRandomHint,
                           ),
@@ -722,7 +723,7 @@ class _GameScreenState extends State<GameScreen> {
                             icon: Icons.inventory_2_rounded,
                             title: 'اضافی',
                             costLabel:
-                                '${widget.storage.extraWordsChestCount}/${widget.storage.extraWordsChestTarget}',
+                                '${widget.storage.extraWordsChestCount.fa}/${widget.storage.extraWordsChestTarget.fa}',
                             active: widget.storage.canClaimExtraWordsChest,
                             activeColor: const Color(0xFF22C55E),
                             onTap: () async {
@@ -735,7 +736,7 @@ class _GameScreenState extends State<GameScreen> {
                               setState(() {});
                               if (claimed > 0) {
                                 _showToast(
-                                  '🎉 \u2066+$claimed\u2069 سکه از صندوق کلمات اضافی گرفتی!',
+                                  '🎉 \u2066+${claimed.fa}\u2069 سکه از صندوق کلمات اضافی گرفتی!',
                                   const Color(0xFF16A34A),
                                 );
                               }
@@ -745,7 +746,7 @@ class _GameScreenState extends State<GameScreen> {
                           _buildActionFab(
                             icon: Icons.touch_app_rounded,
                             title: 'انتخاب خانه',
-                            costLabel: '${GameStorage.targetHintCost}',
+                            costLabel: GameStorage.targetHintCost.fa,
                             active: _targetHintMode,
                             onTap: _toggleTargetHintMode,
                           ),

@@ -3,6 +3,7 @@ import '../models/game_models.dart';
 import '../services/game_storage.dart';
 import '../widgets/coin_shop_sheet.dart';
 import 'game_screen.dart';
+import '../utils/persian_digits.dart';
 
 class ChaptersScreen extends StatefulWidget {
   final GameDataBundle bundle;
@@ -122,7 +123,7 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  'فصل ${chapter.id}: ${chapter.title}',
+                                  'فصل ${chapter.id.fa}: ${chapter.title}',
                                   style: const TextStyle(
                                     fontSize: 19,
                                     fontWeight: FontWeight.w800,
@@ -139,7 +140,7 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
                                     borderRadius: BorderRadius.circular(12),
                                   ),
                                   child: Text(
-                                    '$completedInChapter / ۲۰',
+                                    '${completedInChapter.fa} / ۲۰',
                                     style: const TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
@@ -219,7 +220,7 @@ class _ChaptersScreenState extends State<ChaptersScreen> {
         alignment: Alignment.center,
         child: isUnlocked
             ? Text(
-                '$levelId',
+                levelId.fa,
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 15,

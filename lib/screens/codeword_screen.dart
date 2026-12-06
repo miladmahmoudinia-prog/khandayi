@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/game_storage.dart';
+import '../utils/persian_digits.dart';
 
 class _CodewordPuzzle {
   final String title;
@@ -195,8 +196,8 @@ class _CodewordScreenState extends State<CodewordScreen> {
           _selectedNum = null;
         }
         _statusMsg = wrong > 0
-            ? 'خانه‌های قرمز ($wrong عدد) اشتباهند! $empty عدد هم خالی مانده.'
-            : 'تا الان همه درست و سبز شدند؛ فقط $empty عدد باقی مونده!';
+            ? 'خانه‌های قرمز (${wrong.fa} عدد) اشتباهند! ${empty.fa} عدد هم خالی مانده.'
+            : 'تا الان همه درست و سبز شدند؛ فقط ${empty.fa} عدد باقی مونده!';
       });
     }
   }
@@ -219,7 +220,7 @@ class _CodewordScreenState extends State<CodewordScreen> {
       _userMapping[targetNum] = _numToSolution[targetNum]!;
       _lockedNums.add(targetNum);
       _selectedNum = null;
-      _statusMsg = '💡 عدد $targetNum برابر با حرف «${_numToSolution[targetNum]}» است!';
+      _statusMsg = '💡 عدد ${targetNum.fa} برابر با حرف «${_numToSolution[targetNum]}» است!';
     });
   }
 
@@ -241,7 +242,7 @@ class _CodewordScreenState extends State<CodewordScreen> {
         appBar: AppBar(
           backgroundColor: const Color(0xFF0B2536),
           title: Text(
-            'جدول رمزی • مرحله ${_puzzleIndex + 1}',
+            'جدول رمزی • مرحله ${(_puzzleIndex + 1).fa}',
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
           centerTitle: true,
@@ -362,7 +363,7 @@ class _CodewordScreenState extends State<CodewordScreen> {
                                         top: 3,
                                         right: 5,
                                         child: Text(
-                                          '$num',
+                                          '$num'.fa,
                                           style: TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.bold,

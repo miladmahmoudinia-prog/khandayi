@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../services/game_storage.dart';
 import 'game_animations.dart';
 import 'khandayi_mascot.dart';
+import '../utils/persian_digits.dart';
 
 class WheelReward {
   final String label;
@@ -425,7 +426,7 @@ class _DailyWheelDialogState extends State<DailyWheelDialog>
                           Text(
                             _isSpinning
                                 ? 'در حال چرخش...'
-                                : 'چرخش اضافه با تبلیغ ($adLeft از ${GameStorage.maxAdSpinsPerDay})',
+                                : 'چرخش اضافه با تبلیغ (${adLeft.fa} از ${GameStorage.maxAdSpinsPerDay.fa})',
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 15,
@@ -585,7 +586,7 @@ class _RewardedAdPreviewDialogState extends State<_RewardedAdPreviewDialog> {
         style: TextStyle(color: Color(0xFFFBBF24), fontWeight: FontWeight.w800),
       ),
       content: Text(
-        'در حال دریافت پاداش چرخش اضافه... ($_secondsLeft ثانیه)\n'
+        'در حال دریافت پاداش چرخش اضافه... (${_secondsLeft.fa} ثانیه)\n'
         '(آماده اتصال مستقیم به SDK تپسل / AdMob در نسخه انتشار)',
         style: const TextStyle(color: Colors.white70, height: 1.5),
       ),

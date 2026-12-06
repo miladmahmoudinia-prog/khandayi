@@ -9,6 +9,7 @@ import '../widgets/khandayi_mascot.dart';
 import 'chapters_screen.dart';
 import 'game_screen.dart';
 import 'mansion_hub_screen.dart';
+import '../utils/persian_digits.dart';
 
 class HomeScreen extends StatefulWidget {
   final GameDataBundle bundle;
@@ -273,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       border: Border.all(color: Colors.white24),
                     ),
                     child: Text(
-                      'فصل ${chapter.id}: ${chapter.title}  •  مرحله $currentLevel از ۱۰۰',
+                      'فصل ${chapter.id.fa}: ${chapter.title}  •  مرحله ${currentLevel.fa} از ۱۰۰',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -299,7 +300,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                       child: Text(
-                        currentLevel == 1 ? 'شروع بازی' : 'ادامه مرحله $currentLevel',
+                        currentLevel == 1 ? 'شروع بازی' : 'ادامه مرحله ${currentLevel.fa}',
                         style: const TextStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.w800,
@@ -318,7 +319,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       icon: const Icon(Icons.castle_rounded,
                           color: Color(0xFFFBBF24)),
                       label: Text(
-                        'عمارت و اتاق‌های قفل‌شده (${MiniGameRegistry.all.where((g) => g.isUnlocked(widget.storage)).length}/${MiniGameRegistry.all.length} باز)',
+                        'عمارت و اتاق‌های قفل‌شده (${MiniGameRegistry.all.where((g) => g.isUnlocked(widget.storage)).length.fa}/${MiniGameRegistry.all.length.fa} باز)',
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
