@@ -166,6 +166,381 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
         ),
       ],
     ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ آب، نور و چهره',
+      groups: [
+        _ConnectionGroup(
+          title: 'انواع باد',
+          words: ['نسیم', 'توفان', 'گردباد', 'بوران'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'منابع نور',
+          words: ['خورشید', 'شمع', 'فانوس', 'مهتاب'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'اعضای چهره',
+          words: ['ابرو', 'مژه', 'گونه', 'چانه'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «چشم» می‌آیند',
+          words: ['انداز', 'نواز', 'پوش', 'پزشک'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ هنر، شیرینی و ورزش',
+      groups: [
+        _ConnectionGroup(
+          title: 'شیرینی‌های سنتی',
+          words: ['گز', 'سوهان', 'قطاب', 'باقلوا'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'صنایع دستی ایران',
+          words: ['قالی', 'مینا', 'خاتم', 'ترمه'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'ورزش‌های رزمی',
+          words: ['کشتی', 'جودو', 'کاراته', 'تکواندو'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «دست» می‌آیند',
+          words: ['کش', 'بند', 'مال', 'مزد'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ دریا، خانه و نگارش',
+      groups: [
+        _ConnectionGroup(
+          title: 'جانوران دریایی',
+          words: ['نهنگ', 'کوسه', 'دلفین', 'هشت‌پا'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'بخش‌های خانه',
+          words: ['حیاط', 'ایوان', 'زیرزمین', 'پشت‌بام'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'نشانه‌های نگارشی',
+          words: ['ویرگول', 'نقطه', 'گیومه', 'پرانتز'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «سر» می‌آیند',
+          words: ['باز', 'پوش', 'مشق', 'گذشت'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ شاهنامه، پوشاک و سفر',
+      groups: [
+        _ConnectionGroup(
+          title: 'پادشاهان شاهنامه',
+          words: ['کیومرث', 'جمشید', 'فریدون', 'کیخسرو'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'پوشاک زمستانی',
+          words: ['پالتو', 'شال', 'کلاه', 'دستکش'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'وسایل نقلیه',
+          words: ['قطار', 'کشتی', 'مترو', 'دوچرخه'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «پا» می‌آیند',
+          words: ['برجا', 'دراز', 'بند', 'کوب'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ طبیعت، کوه و پرنده',
+      groups: [
+        _ConnectionGroup(
+          title: 'حبوبات',
+          words: ['نخود', 'لوبیا', 'عدس', 'ماش'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'کوه‌های ایران',
+          words: ['دماوند', 'سبلان', 'سهند', 'دنا'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'پرندگان شکاری',
+          words: ['عقاب', 'شاهین', 'قوش', 'باز'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «خوش» می‌آیند',
+          words: ['بو', 'مزه', 'رفتار', 'شانس'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ علم، هنر و سفر',
+      groups: [
+        _ConnectionGroup(
+          title: 'فلزات آشنا',
+          words: ['طلا', 'نقره', 'آهن', 'مس'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'هنرهای هفتگانه',
+          words: ['سینما', 'تئاتر', 'نقاشی', 'معماری'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'لوازم سفر',
+          words: ['چمدان', 'گذرنامه', 'نقشه', 'قطب‌نما'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «هم» می‌آیند',
+          words: ['سفر', 'کلاس', 'سایه', 'وطن'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ گل، سبزی و آشپزخانه',
+      groups: [
+        _ConnectionGroup(
+          title: 'گل‌های بهاری',
+          words: ['لاله', 'نرگس', 'بنفشه', 'سنبل'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'ظروف آشپزخانه',
+          words: ['قابلمه', 'تابه', 'کاسه', 'بشقاب'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'سبزی‌های معطر',
+          words: ['نعناع', 'ریحان', 'جعفری', 'ترخون'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «گل» می‌آیند',
+          words: ['دان', 'برگ', 'ستان', 'فروش'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ بازی، رنگ و شغل',
+      groups: [
+        _ConnectionGroup(
+          title: 'بازی‌های فکری',
+          words: ['شطرنج', 'تخته', 'دومینو', 'منچ'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'رنگ‌های اصلی و فرعی',
+          words: ['قرمز', 'آبی', 'زرد', 'سبز'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'مشاغل قدیمی',
+          words: ['مسگر', 'آهنگر', 'کوزه‌گر', 'عطار'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «روز» می‌آیند',
+          words: ['نامه', 'گار', 'مره', 'شمار'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ بدن، ابزار و آسمان',
+      groups: [
+        _ConnectionGroup(
+          title: 'اندام‌های داخلی',
+          words: ['قلب', 'ریه', 'کبد', 'معده'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'ابزار نجاری',
+          words: ['اره', 'رنده', 'چکش', 'اسکنه'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'اجرام آسمانی',
+          words: ['ستاره', 'شهاب', 'کهکشان', 'سحابی'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «آتش» می‌آیند',
+          words: ['فشان', 'نشان', 'بس', 'سوزی'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ نوشیدنی و جغرافیا',
+      groups: [
+        _ConnectionGroup(
+          title: 'نوشیدنی‌های گرم',
+          words: ['چای', 'قهوه', 'دمنوش', 'شیرکاکائو'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'دریاچه‌های ایران',
+          words: ['ارومیه', 'خزر', 'زریوار', 'گهر'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'جهت‌های جغرافیایی',
+          words: ['شمال', 'جنوب', 'شرق', 'غرب'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «نور» می‌آیند',
+          words: ['افکن', 'چشم', 'بخش', 'پاش'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ میوه، ادبیات و موسیقی',
+      groups: [
+        _ConnectionGroup(
+          title: 'مرکبات',
+          words: ['پرتقال', 'نارنگی', 'لیمو', 'گریپ‌فروت'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'آثار ادبی ایران',
+          words: ['شاهنامه', 'گلستان', 'بوستان', 'مثنوی'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'عناصر موسیقی',
+          words: ['آهنگ', 'ملودی', 'ریتم', 'ترانه'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «خود» می‌آیند',
+          words: ['کار', 'نویس', 'رو', 'ساز'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ حشرات، مدرسه و ورزش',
+      groups: [
+        _ConnectionGroup(
+          title: 'حشرات',
+          words: ['پروانه', 'زنبور', 'مورچه', 'سنجاقک'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'لوازم مدرسه',
+          words: ['دفتر', 'مداد', 'پاک‌کن', 'تراش'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'ورزش‌های آبی',
+          words: ['شنا', 'شیرجه', 'قایقرانی', 'واترپلو'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «پیش» می‌آیند',
+          words: ['رفت', 'نهاد', 'بینی', 'آهنگ'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ غذا، حیوان و زمان',
+      groups: [
+        _ConnectionGroup(
+          title: 'خورش‌های ایرانی',
+          words: ['فسنجان', 'قیمه', 'کرفس', 'بادمجان'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'حیوانات اهلی',
+          words: ['اسب', 'گاو', 'گوسفند', 'مرغ'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'اوقات شبانه‌روز',
+          words: ['سپیده', 'ظهر', 'غروب', 'نیمه‌شب'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «کار» می‌آیند',
+          words: ['گاه', 'خانه', 'نامه', 'آموز'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ پارچه، مزه و مکان',
+      groups: [
+        _ConnectionGroup(
+          title: 'انواع پارچه',
+          words: ['ابریشم', 'مخمل', 'کتان', 'پشم'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'مزه‌ها',
+          words: ['شیرین', 'ترش', 'شور', 'تلخ'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'مکان‌های عمومی',
+          words: ['کتابخانه', 'موزه', 'بوستان', 'فرهنگسرا'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «کتاب» می‌آیند',
+          words: ['فروشی', 'چه', 'دار', 'خوان'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
+    _ConnectionPuzzle(
+      subtitle: 'تلهٔ نهایی عمارت خان‌دایی',
+      groups: [
+        _ConnectionGroup(
+          title: 'واحدهای اندازه‌گیری',
+          words: ['متر', 'کیلوگرم', 'لیتر', 'ثانیه'],
+          color: Color(0xFFEAB308),
+        ),
+        _ConnectionGroup(
+          title: 'حواس پنج‌گانه',
+          words: ['بینایی', 'شنوایی', 'چشایی', 'بویایی'],
+          color: Color(0xFF22C55E),
+        ),
+        _ConnectionGroup(
+          title: 'نمادهای نوروز',
+          words: ['سبزه', 'سمنو', 'سنجد', 'سماق'],
+          color: Color(0xFF38BDF8),
+        ),
+        _ConnectionGroup(
+          title: 'پس از «آسمان» می‌آیند',
+          words: ['خراش', 'پیما', 'سنگ', 'گون'],
+          color: Color(0xFFA855F7),
+        ),
+      ],
+    ),
   ];
 
   late int _puzzleIndex;
@@ -277,19 +652,26 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
 
       if (_solvedGroups.length == _puzzle.groups.length) {
         HapticFeedback.heavyImpact();
-        final solved = await widget.storage.incrementConnectionsSolved();
-        await widget.storage.clearMiniGameState('connections');
-        await widget.storage.addCoins(30);
-        final earnedKey = solved % 2 == 0;
-        if (earnedKey) {
-          await widget.storage.addKeys(1);
+        final stageIndex = _puzzleIndex % _puzzles.length;
+        final earnedKey = ((stageIndex + 1) % 4 == 0);
+        final rewarded = await widget.storage.claimMiniGameStageReward(
+          'connections',
+          stageIndex,
+          coins: 12,
+          keys: earnedKey ? 1 : 0,
+        );
+        if (widget.storage.connectionsSolvedCount < _puzzles.length) {
+          await widget.storage.incrementConnectionsSolved();
         }
+        await widget.storage.clearMiniGameState('connections');
         if (!mounted) return;
         setState(() {
           _isGameOver = true;
-          _feedback = earnedKey
-              ? 'فوق‌العاده! هر ۴ پیوند کشف شد (\u2066+۳۰\u2069 سکه و \u2066+۱\u2069 کلید 🔑)'
-              : 'عالی! هر ۴ پیوند کشف شد (\u2066+۳۰\u2069 سکه)';
+          _feedback = rewarded
+              ? (earnedKey
+                  ? 'فوق‌العاده! هر ۴ پیوند کشف شد (\u2066+۱۲\u2069 سکه و \u2066+۱\u2069 کلید 🔑)'
+                  : 'عالی! هر ۴ پیوند کشف شد (\u2066+۱۲\u2069 سکه)')
+              : 'عالی! هر ۴ پیوند کشف شد (پاداش این مرحله قبلاً دریافت شده ✅)';
         });
       } else {
         await _saveState();
@@ -341,8 +723,8 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
         appBar: AppBar(
           backgroundColor: const Color(0xFF0B2536),
           title: Text(
-            'پیوندها • مرحله ${(_puzzleIndex + 1).fa}',
-            style: const TextStyle(fontWeight: FontWeight.w800),
+            'پیوندها • مرحله ${((_puzzleIndex % _puzzles.length) + 1).fa} از ${_puzzles.length.fa}',
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
           ),
           centerTitle: true,
         ),
@@ -351,6 +733,49 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
             padding: const EdgeInsets.all(14),
             child: Column(
               children: [
+                // Overall stage progress bar (X of 20)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'پیشرفت اتاق: ${widget.storage.connectionsSolvedCount.clamp(0, _puzzles.length).fa} از ${_puzzles.length.fa} مرحله',
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const Text(
+                            'هر ۴ مرحله: +۱ کلید 🔑',
+                            style: TextStyle(
+                              color: Color(0xFFFBBF24),
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          value: (widget.storage.connectionsSolvedCount /
+                                  _puzzles.length)
+                              .clamp(0.0, 1.0),
+                          minHeight: 6,
+                          backgroundColor: Colors.white12,
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            Color(0xFFF59E0B),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
                 Text(
                   '۴ گروه ۴تایی با ارتباط پنهان بساز (${_puzzle.subtitle})',
                   style: const TextStyle(

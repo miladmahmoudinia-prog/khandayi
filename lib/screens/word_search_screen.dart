@@ -47,7 +47,7 @@ class WordSearchScreen extends StatefulWidget {
 class _WordSearchScreenState extends State<WordSearchScreen> {
   static const int _gridSize = 12;
   static const int _hintCost = 20;
-  static const int _roundRewardCoins = 25;
+  static const int _roundRewardCoins = 10;
 
   static const List<String> _fillerLetters = [
     'ا', 'ب', 'پ', 'ت', 'ج', 'چ', 'ح', 'خ', 'د', 'ر', 'ز', 'س',
@@ -111,6 +111,38 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
     _WordSearchPack(
       theme: 'گنجینه عمارت',
       words: ['الماس', 'یاقوت', 'صندوق', 'کلید'],
+    ),
+    _WordSearchPack(
+      theme: 'دریا و اقیانوس',
+      words: ['نهنگ', 'مرجان', 'کوسه', 'صدف'],
+    ),
+    _WordSearchPack(
+      theme: 'کوه‌ها و طبیعت',
+      words: ['دماوند', 'سبلان', 'جنگل', 'آبشار'],
+    ),
+    _WordSearchPack(
+      theme: 'شیرینی‌های ایرانی',
+      words: ['باقلوا', 'زولبیا', 'گز', 'سوهان'],
+    ),
+    _WordSearchPack(
+      theme: 'پرندگان زیبا',
+      words: ['طوطی', 'سیمرغ', 'قناری', 'کبوتر'],
+    ),
+    _WordSearchPack(
+      theme: 'مشاغل و هنرها',
+      words: ['نجار', 'نقاش', 'خیاط', 'پزشک'],
+    ),
+    _WordSearchPack(
+      theme: 'وسایل سفر',
+      words: ['چمدان', 'قطار', 'هواپیما', 'نقشه'],
+    ),
+    _WordSearchPack(
+      theme: 'فصل‌ها و آب‌وهوا',
+      words: ['باران', 'برف', 'توفان', 'نسیم'],
+    ),
+    _WordSearchPack(
+      theme: 'ادبیات و داستان',
+      words: ['شاهنامه', 'گلستان', 'بوستان', 'مثنوی'],
     ),
   ];
 
@@ -416,12 +448,26 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
   Future<void> _handleRoundWin() async {
     HapticFeedback.heavyImpact();
     setState(() => _roundCompleted = true);
-    await widget.storage.incrementWordSearchSolved();
+    final stageIndex = _roundIndex % _packs.length;
+    final earnedKey = ((stageIndex + 1) % 4 == 0);
+    final rewarded = await widget.storage.claimMiniGameStageReward(
+      'word_search',
+      stageIndex,
+      coins: _roundRewardCoins,
+      keys: earnedKey ? 1 : 0,
+    );
+    if (widget.storage.wordSearchSolvedCount < _packs.length) {
+      await widget.storage.incrementWordSearchSolved();
+    }
     await widget.storage.clearMiniGameState('word_search');
-    await widget.storage.addCoins(_roundRewardCoins);
-    await widget.storage.addKeys(1);
 
     if (!mounted) return;
+    final rewardText = rewarded
+        ? (earnedKey
+            ? '\n\n\u2066+${_roundRewardCoins.fa}\u2069 سکه 🪙\n\u2066+۱\u2069 کلید طلایی 🔑'
+            : '\n\n\u2066+${_roundRewardCoins.fa}\u2069 سکه 🪙')
+        : '\n\nپاداش این مرحله قبلاً دریافت شده است ✅';
+
     showDialog<void>(
       context: context,
       barrierDismissible: false,
@@ -440,7 +486,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
           ),
         ),
         content: Text(
-          'همه‌ی کلمه‌های موضوع «${_currentPack.theme}» رو پیدا کردی!\n\n\u2066+${_roundRewardCoins.fa}\u2069 سکه 🪙\n\u2066+۱\u2069 کلید طلایی 🔑',
+          'همه‌ی کلمه‌های موضوع «${_currentPack.theme}» رو پیدا کردی!$rewardText',
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.white70, height: 1.6),
         ),
@@ -530,9 +576,9 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
       backgroundColor: const Color(0xFF071A26),
       appBar: AppBar(
         backgroundColor: const Color(0xFF0B2536),
-        title: const Text(
-          'حروف گمشده',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        title: Text(
+          'جست‌وجوی کلمات • مرحله ${((_roundIndex % _packs.length) + 1).fa} از ${_packs.length.fa}',
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
         ),
         centerTitle: true,
         actions: [
@@ -581,6 +627,49 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
           child: Column(
             children: [
+              // Overall stage progress bar (X of 20)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'پیشرفت اتاق: ${widget.storage.wordSearchSolvedCount.clamp(0, _packs.length).fa} از ${_packs.length.fa} مرحله',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const Text(
+                          'هر ۴ مرحله: +۱ کلید 🔑',
+                          style: TextStyle(
+                            color: Color(0xFFFBBF24),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: (widget.storage.wordSearchSolvedCount /
+                                _packs.length)
+                            .clamp(0.0, 1.0),
+                        minHeight: 6,
+                        backgroundColor: Colors.white12,
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          Color(0xFF14B8A6),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               KhanDayiMascot(
                 compact: true,
                 mood: _roundCompleted

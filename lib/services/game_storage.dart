@@ -401,6 +401,48 @@ class GameStorage {
 
   // ---- Generic Mid-Game State Persistence for Mansion Mini-Games ----
   static const _kMiniGameStatePrefix = 'kd_mg_state_';
+  static const _kMiniGameClaimedPrefix = 'kd_mg_claimed_';
+
+  Set<int> claimedMiniGameStages(String gameId) {
+    final list =
+        _prefs.getStringList('$_kMiniGameClaimedPrefix$gameId') ?? const [];
+    return list.map((e) => int.tryParse(e)).whereType<int>().toSet();
+  }
+
+  bool isMiniGameStageClaimed(String gameId, int stageIndex) =>
+      claimedMiniGameStages(gameId).contains(stageIndex);
+
+  /// Awards coins/keys only on the first completion of [stageIndex] (0-based).
+  /// Returns true if the reward was granted now, false if already claimed.
+  Future<bool> claimMiniGameStageReward(
+    String gameId,
+    int stageIndex, {
+    required int coins,
+    required int keys,
+  }) async {
+    if (isMiniGameStageClaimed(gameId, stageIndex)) return false;
+    final set = claimedMiniGameStages(gameId)..add(stageIndex);
+    await _prefs.setStringList(
+      '$_kMiniGameClaimedPrefix$gameId',
+      set.map((e) => e.toString()).toList(),
+    );
+    if (coins > 0) await addCoins(coins);
+    if (keys > 0) await addKeys(keys);
+    return true;
+  }
+
+  int miniGameSolvedCount(String gameId) {
+    switch (gameId) {
+      case 'word_search':
+        return wordSearchSolvedCount;
+      case 'connections':
+        return connectionsSolvedCount;
+      case 'spelling_bee':
+        return spellingBeeSolvedCount;
+      default:
+        return 0;
+    }
+  }
 
   Map<String, dynamic> loadMiniGameState(String gameId) {
     final raw = _prefs.getString('$_kMiniGameStatePrefix$gameId');

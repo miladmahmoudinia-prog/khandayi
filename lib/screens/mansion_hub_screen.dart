@@ -105,6 +105,22 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
 
   Future<void> _openMiniGame(MiniGameDefinition game) async {
     if (!game.isUnlocked(widget.storage)) {
+      if (!game.isPrerequisiteMet(widget.storage)) {
+        final prereq = game.prerequisiteRoomId != null
+            ? MiniGameRegistry.byId(game.prerequisiteRoomId!)
+            : null;
+        final prereqTitle = prereq?.title ?? 'اتاق قبلی';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'برای باز کردن «${game.title}» ابتدا باید اتاق «$prereqTitle» را باز کنی 🔒',
+            ),
+            backgroundColor: const Color(0xFF475569),
+          ),
+        );
+        return;
+      }
+
       if (widget.storage.keys >= game.requiredKeys) {
         final confirm = await showDialog<bool>(
           context: context,
@@ -150,9 +166,21 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'برای باز کردن «${game.title}» هنوز ${needed.fa} کلید 🔑 دیگه لازمه! در مراحل ویژه (هر ۳ مرحله یک‌بار) و با پیدا کردن هر ۳ کلمهٔ اضافه کلید بگیر.',
+              'برای باز کردن «${game.title}» هنوز ${needed.fa} کلید 🔑 دیگه لازمه!',
             ),
             backgroundColor: const Color(0xFF475569),
+            action: SnackBarAction(
+              label: 'خرید کلید',
+              textColor: const Color(0xFFFBBF24),
+              onPressed: () => CoinShopSheet.show(
+                context,
+                storage: widget.storage,
+                initialTab: 1,
+                onCoinsChanged: () {
+                  if (mounted) setState(() {});
+                },
+              ),
+            ),
           ),
         );
         return;
@@ -334,8 +362,13 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
 
   Widget _buildRoomCard(MiniGameDefinition game) {
     final unlocked = game.isUnlocked(widget.storage);
+    final prereqMet = game.isPrerequisiteMet(widget.storage);
     final keys = widget.storage.keys;
-    final progress = (keys / game.requiredKeys).clamp(0.0, 1.0);
+    final solved = game.solvedCount(widget.storage);
+    final total = game.totalStages;
+    final stageProgress = (solved / total).clamp(0.0, 1.0);
+    final keyProgress = (keys / game.requiredKeys).clamp(0.0, 1.0);
+    final canUnlockNow = !unlocked && prereqMet && keys >= game.requiredKeys;
 
     return GestureDetector(
       onTap: () => _openMiniGame(game),
@@ -426,7 +459,7 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
                   decoration: BoxDecoration(
                     color: unlocked
                         ? game.accentColor
-                        : keys >= game.requiredKeys
+                        : canUnlockNow
                             ? const Color(0xFFF59E0B)
                             : Colors.white.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
@@ -434,13 +467,15 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
                   child: Text(
                     unlocked
                         ? 'ورود ←'
-                        : keys >= game.requiredKeys
-                            ? 'باز کردن 🔓'
-                            : '${game.requiredKeys.fa} 🔑',
+                        : !prereqMet
+                            ? 'قفل 🔒'
+                            : canUnlockNow
+                                ? 'باز کردن 🔓'
+                                : '${game.requiredKeys.fa} 🔑',
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 12.5,
-                      color: (unlocked || keys >= game.requiredKeys)
+                      color: (unlocked || canUnlockNow)
                           ? const Color(0xFF1E293B)
                           : Colors.white70,
                     ),
@@ -452,15 +487,39 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  game.rewardLabel,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: unlocked ? const Color(0xFFFDE68A) : Colors.white38,
+                Flexible(
+                  child: Text(
+                    game.rewardLabel,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.bold,
+                      color:
+                          unlocked ? const Color(0xFFFDE68A) : Colors.white38,
+                    ),
                   ),
                 ),
-                if (!unlocked)
+                const SizedBox(width: 8),
+                if (unlocked)
+                  Text(
+                    solved >= total
+                        ? 'تکمیل شد (${total.fa} از ${total.fa}) ✅'
+                        : '${solved.fa} از ${total.fa} مرحله',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: game.accentColor,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  )
+                else if (!prereqMet)
+                  const Text(
+                    'ابتدا اتاق قبلی را باز کن',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Colors.white54,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  )
+                else
                   Text(
                     '${keys.fa} از ${game.requiredKeys.fa} کلید',
                     style: const TextStyle(
@@ -471,12 +530,12 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
                   ),
               ],
             ),
-            if (!unlocked) ...[
+            if (unlocked || prereqMet) ...[
               const SizedBox(height: 6),
               ClipRRect(
                 borderRadius: BorderRadius.circular(6),
                 child: LinearProgressIndicator(
-                  value: progress,
+                  value: unlocked ? stageProgress : keyProgress,
                   minHeight: 6,
                   backgroundColor: Colors.white12,
                   valueColor: AlwaysStoppedAnimation<Color>(game.accentColor),
