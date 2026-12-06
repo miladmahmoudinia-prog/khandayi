@@ -57,7 +57,7 @@ class GameLevel {
       goldenWord: (json['goldenWord'] as String?) ?? fallbackGolden,
       goldenClue: (json['goldenClue'] as String?) ??
           'کلمه‌ی طلایی این مرحله رو پیدا کن تا کلید بگیری!',
-      rewardCoins: (json['rewardCoins'] as int?) ?? 15,
+      rewardCoins: (json['rewardCoins'] as int?) ?? 10,
     );
   }
 }

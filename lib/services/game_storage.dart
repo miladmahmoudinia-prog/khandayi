@@ -29,11 +29,11 @@ class GameStorage {
   static const _kSpellingBeeSolved = 'kd_spelling_bee_solved';
   static const _kChapterRewardClaimed = 'kd_chapter_reward_claimed';
 
-  static const int initialCoins = 120;
-  static const int clueHintCost = 15;
-  static const int randomHintCost = 25;
-  static const int targetHintCost = 40;
-  static const int dailyRewardCoins = 40;
+  static const int initialCoins = 60;
+  static const int clueHintCost = 35;
+  static const int randomHintCost = 40;
+  static const int targetHintCost = 45;
+  static const int dailyRewardCoins = 30;
   static const int maxAdSpinsPerDay = 2;
   static const int maxCipherRewardsPerDay = 3;
 
@@ -148,15 +148,15 @@ class GameStorage {
   int chapterRewardCoins(int chapterId) {
     switch (chapterId) {
       case 1:
-        return 150;
+        return 50;
       case 2:
-        return 200;
+        return 75;
       case 3:
-        return 250;
+        return 100;
       case 4:
-        return 300;
+        return 125;
       default:
-        return 500;
+        return 150;
     }
   }
 
@@ -309,8 +309,8 @@ class GameStorage {
   /// Target starts at 10 and increases by +10 after each claimed chest.
   int get extraWordsChestTarget => (extraWordsChestTier + 1) * 10;
 
-  /// Reward starts at 50 coins and increases by +25 coins every tier.
-  int get extraWordsChestReward => 50 + (extraWordsChestTier * 25);
+  /// Reward starts at 25 coins and increases by +15 coins every tier.
+  int get extraWordsChestReward => 25 + (extraWordsChestTier * 15);
 
   bool get canClaimExtraWordsChest =>
       extraWordsChestCount >= extraWordsChestTarget;
