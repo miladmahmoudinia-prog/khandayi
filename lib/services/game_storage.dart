@@ -26,6 +26,7 @@ class GameStorage {
   static const _kSaadiSolved = 'kd_saadi_solved';
   static const _kConnectionsSolved = 'kd_connections_solved';
   static const _kCodewordSolved = 'kd_codeword_solved';
+  static const _kSpellingBeeSolved = 'kd_spelling_bee_solved';
   static const _kChapterRewardClaimed = 'kd_chapter_reward_claimed';
 
   static const int initialCoins = 120;
@@ -77,6 +78,7 @@ class GameStorage {
     final rooms = unlockedRooms;
     if (rooms.contains(roomId)) return true;
     if (roomId == 'word_search' && rooms.contains('saadi_wordle')) return true;
+    if (roomId == 'spelling_bee' && rooms.contains('codeword')) return true;
     return false;
   }
 
@@ -111,6 +113,14 @@ class GameStorage {
   Future<int> incrementCodewordSolved() async {
     final next = codewordSolvedCount + 1;
     await _prefs.setInt(_kCodewordSolved, next);
+    return next;
+  }
+
+  int get spellingBeeSolvedCount => _prefs.getInt(_kSpellingBeeSolved) ?? 0;
+
+  Future<int> incrementSpellingBeeSolved() async {
+    final next = spellingBeeSolvedCount + 1;
+    await _prefs.setInt(_kSpellingBeeSolved, next);
     return next;
   }
 

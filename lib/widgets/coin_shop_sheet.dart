@@ -3,13 +3,15 @@ import '../services/game_storage.dart';
 import 'khandayi_mascot.dart';
 import '../utils/persian_digits.dart';
 
-/// Reusable Coin Shop bottom sheet accessible from every screen.
+/// Reusable Coin & Key Shop bottom sheet accessible from every screen.
 class CoinShopSheet {
   static Future<void> show(
     BuildContext context, {
     required GameStorage storage,
     VoidCallback? onCoinsChanged,
+    int initialTab = 0, // 0 = Coins, 1 = Keys
   }) async {
+    int selectedTab = initialTab;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -18,77 +20,187 @@ class CoinShopSheet {
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
       builder: (ctx) {
-        return SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 44,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final isKeysTab = selectedTab == 1;
+            return SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: Colors.white24,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    AnimatedKhanDayiAvatar(
+                      size: 80,
+                      mood: KhanDayiMood.coins,
+                      accentColor: isKeysTab
+                          ? const Color(0xFF2EC4B6)
+                          : const Color(0xFFFBBF24),
+                      showSparkles: true,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'فروشگاه سکه و کلید خان‌دایی',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFFBBF24),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'موجودی شما: ${storage.coins.fa} سکه  •  ${storage.keys.fa} کلید 🔑',
+                      style: const TextStyle(
+                        color: Color(0xFFFDE68A),
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // Tab switcher: Coins vs Keys
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF071A26),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () =>
+                                  setSheetState(() => selectedTab = 0),
+                              child: Container(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 9),
+                                decoration: BoxDecoration(
+                                  color: !isKeysTab
+                                      ? const Color(0xFFF59E0B)
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                                child: Text(
+                                  'بسته‌های سکه 🪙',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13.5,
+                                    color: !isKeysTab
+                                        ? const Color(0xFF071A26)
+                                        : Colors.white70,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () =>
+                                  setSheetState(() => selectedTab = 1),
+                              child: Container(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 9),
+                                decoration: BoxDecoration(
+                                  color: isKeysTab
+                                      ? const Color(0xFF14B8A6)
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                                child: Text(
+                                  'بسته‌های کلید 🔑',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13.5,
+                                    color: isKeysTab
+                                        ? const Color(0xFF071A26)
+                                        : Colors.white70,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'آماده اتصال به درگاه پرداخت کافه‌بازار / مایکت در نسخه انتشار',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white60, fontSize: 11.5),
+                    ),
+                    const SizedBox(height: 14),
+                    if (!isKeysTab) ...[
+                      _shopPackTile(
+                        ctx,
+                        title: 'کیسه کوچک سکه',
+                        amount: '۱۵۰ سکه',
+                        price: '۱۹,۰۰۰ تومان',
+                        icon: Icons.monetization_on_rounded,
+                        iconColor: const Color(0xFFFBBF24),
+                        badge: null,
+                      ),
+                      _shopPackTile(
+                        ctx,
+                        title: 'صندوقچه نقره‌ای',
+                        amount: '۵۰۰ سکه',
+                        price: '۴۹,۰۰۰ تومان',
+                        icon: Icons.monetization_on_rounded,
+                        iconColor: const Color(0xFFFBBF24),
+                        badge: 'محبوب',
+                      ),
+                      _shopPackTile(
+                        ctx,
+                        title: 'گنجینه خان‌دایی',
+                        amount: '۱,۵۰۰ سکه',
+                        price: '۹۹,۰۰۰ تومان',
+                        icon: Icons.monetization_on_rounded,
+                        iconColor: const Color(0xFFFBBF24),
+                        badge: 'به‌صرفه',
+                      ),
+                    ] else ...[
+                      _shopPackTile(
+                        ctx,
+                        title: 'دسته کلید کوچک',
+                        amount: '۱۰ کلید عمارت 🔑',
+                        price: '۱۹,۰۰۰ تومان',
+                        icon: Icons.vpn_key_rounded,
+                        iconColor: const Color(0xFF2EC4B6),
+                        badge: null,
+                      ),
+                      _shopPackTile(
+                        ctx,
+                        title: 'شاه‌کلید عمارت',
+                        amount: '۲۵ کلید عمارت 🔑',
+                        price: '۳۹,۰۰۰ تومان',
+                        icon: Icons.vpn_key_rounded,
+                        iconColor: const Color(0xFF2EC4B6),
+                        badge: 'محبوب',
+                      ),
+                      _shopPackTile(
+                        ctx,
+                        title: 'صندوق کلیدهای طلایی',
+                        amount: '۶۰ کلید عمارت 🔑',
+                        price: '۷۹,۰۰۰ تومان',
+                        icon: Icons.vpn_key_rounded,
+                        iconColor: const Color(0xFF2EC4B6),
+                        badge: 'به‌صرفه',
+                      ),
+                    ],
+                  ],
                 ),
-                const SizedBox(height: 12),
-                const AnimatedKhanDayiAvatar(
-                  size: 86,
-                  mood: KhanDayiMood.coins,
-                  accentColor: Color(0xFFFBBF24),
-                  showSparkles: true,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'فروشگاه سکه خان‌دایی',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFFFBBF24),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'موجودی فعلی شما: ${storage.coins.fa} سکه',
-                  style: const TextStyle(
-                    color: Color(0xFFFDE68A),
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'آماده اتصال به درگاه پرداخت کافه‌بازار / مایکت در نسخه انتشار',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white60, fontSize: 12),
-                ),
-                const SizedBox(height: 16),
-                _shopPackTile(
-                  ctx,
-                  title: 'کیسه کوچک سکه',
-                  coins: '۱۵۰ سکه',
-                  price: '۱۹,۰۰۰ تومان',
-                  badge: null,
-                ),
-                _shopPackTile(
-                  ctx,
-                  title: 'صندوقچه نقره‌ای',
-                  coins: '۵۰۰ سکه',
-                  price: '۴۹,۰۰۰ تومان',
-                  badge: 'محبوب',
-                ),
-                _shopPackTile(
-                  ctx,
-                  title: 'گنجینه خان‌دایی',
-                  coins: '۱,۵۰۰ سکه',
-                  price: '۹۹,۰۰۰ تومان',
-                  badge: 'به‌صرفه',
-                ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         );
       },
     );
@@ -98,8 +210,10 @@ class CoinShopSheet {
   static Widget _shopPackTile(
     BuildContext context, {
     required String title,
-    required String coins,
+    required String amount,
     required String price,
+    required IconData icon,
+    required Color iconColor,
     String? badge,
   }) {
     return GestureDetector(
@@ -121,18 +235,14 @@ class CoinShopSheet {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: badge != null
-                ? const Color(0xFFFBBF24).withValues(alpha: 0.75)
-                : const Color(0xFFF59E0B).withValues(alpha: 0.3),
+                ? iconColor.withValues(alpha: 0.75)
+                : iconColor.withValues(alpha: 0.3),
             width: badge != null ? 1.5 : 1,
           ),
         ),
         child: Row(
           children: [
-            const Icon(
-              Icons.monetization_on_rounded,
-              color: Color(0xFFFBBF24),
-              size: 32,
-            ),
+            Icon(icon, color: iconColor, size: 32),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -172,7 +282,7 @@ class CoinShopSheet {
                     ],
                   ),
                   Text(
-                    coins,
+                    amount,
                     style: const TextStyle(
                       color: Color(0xFFFDE68A),
                       fontSize: 13,

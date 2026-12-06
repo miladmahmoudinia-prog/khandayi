@@ -196,10 +196,17 @@ class _MansionHubScreenState extends State<MansionHubScreen> {
             children: [
               Expanded(
                 child: GestureDetector(
-                  onTap: _showTestCodeDialog,
+                  onTap: () => CoinShopSheet.show(
+                    context,
+                    storage: widget.storage,
+                    initialTab: 1,
+                    onCoinsChanged: () {
+                      if (mounted) setState(() {});
+                    },
+                  ),
                   child: _statCard(
                     icon: Icons.vpn_key_rounded,
-                    label: 'کلیدها',
+                    label: 'کلید (+ فروشگاه)',
                     value: keys.fa,
                     color: const Color(0xFFFBBF24),
                   ),
