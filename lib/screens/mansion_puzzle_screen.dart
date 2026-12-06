@@ -84,7 +84,7 @@ class _MansionPuzzleScreenState extends State<MansionPuzzleScreen> {
     if (unlockedPieces >= 9 && _isSolved()) {
       HapticFeedback.heavyImpact();
       await widget.storage.markPuzzleCompleted();
-      await widget.storage.addCoins(150);
+      await widget.storage.addCoins(45);
       if (!mounted) return;
       setState(() => _solved = true);
     }
@@ -151,7 +151,7 @@ class _MansionPuzzleScreenState extends State<MansionPuzzleScreen> {
                 compact: true,
                 title: _solved ? 'شاهکار کامل شد! 🏆' : 'پازل عمارت ($pieces از ۹ تکه)',
                 message: _solved
-                    ? 'تابلوی عمارت خان‌دایی رو کامل کردی و ۱۵۰ سکه جایزه گرفتی!'
+                    ? 'تابلوی عمارت خان‌دایی رو کامل کردی و ۴۵ سکه جایزه گرفتی!'
                     : pieces < 9
                         ? 'تکه‌های باز رو با لمس جابه‌جا کن؛ بقیه‌ی تکه‌ها رو با کلید یا صندوقچه رمز باز کن!'
                         : 'همه ۹ تکه باز شدن! حالا روی دو تکه بزن تا جاشون عوض شه و تابلو کامل شه!',

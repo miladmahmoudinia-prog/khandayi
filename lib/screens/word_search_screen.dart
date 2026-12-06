@@ -45,8 +45,8 @@ class WordSearchScreen extends StatefulWidget {
 
 class _WordSearchScreenState extends State<WordSearchScreen> {
   static const int _gridSize = 12;
-  static const int _hintCost = 15;
-  static const int _roundRewardCoins = 60;
+  static const int _hintCost = 20;
+  static const int _roundRewardCoins = 25;
 
   static const List<String> _fillerLetters = [
     'ا', 'ب', 'پ', 'ت', 'ج', 'چ', 'ح', 'خ', 'د', 'ر', 'ز', 'س',
@@ -121,7 +121,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
 
   _GridCell? _dragStart;
   List<_GridCell> _dragPath = const [];
-  _GridCell? _hintedCell;
+  final Set<_GridCell> _hintedCells = {};
   bool _roundCompleted = false;
 
   @override
@@ -256,7 +256,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
     _foundWordColors.clear();
     _dragStart = null;
     _dragPath = const [];
-    _hintedCell = null;
+    _hintedCells.clear();
     _roundCompleted = false;
   }
 
@@ -317,9 +317,9 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
   String get _currentDragWord =>
       _dragPath.map((c) => _grid[c.row][c.col]).join();
 
-  void _onPanStart(DragStartDetails details, double boardSize) {
+  void _onPointerDown(Offset localPosition, double boardSize) {
     if (_roundCompleted) return;
-    final cell = _cellFromLocalOffset(details.localPosition, boardSize);
+    final cell = _cellFromLocalOffset(localPosition, boardSize);
     if (cell == null) return;
     HapticFeedback.selectionClick();
     setState(() {
@@ -328,10 +328,10 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
     });
   }
 
-  void _onPanUpdate(DragUpdateDetails details, double boardSize) {
+  void _onPointerMove(Offset localPosition, double boardSize) {
     if (_roundCompleted || _dragStart == null) return;
     final nextPath =
-        _computeLinePath(_dragStart!, details.localPosition, boardSize);
+        _computeLinePath(_dragStart!, localPosition, boardSize);
     if (nextPath.length != _dragPath.length ||
         (nextPath.isNotEmpty &&
             _dragPath.isNotEmpty &&
@@ -370,7 +370,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
       setState(() {
         _foundWordCells[matchedWord!] = List<_GridCell>.from(_dragPath);
         _foundWordColors[matchedWord] = color;
-        _hintedCell = null;
+        _hintedCells.clear();
         _dragStart = null;
         _dragPath = const [];
       });
@@ -452,10 +452,31 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
         .toList();
     if (remaining.isEmpty) return;
 
+    _GridCell? nextHintCell;
+    for (final word in remaining) {
+      for (final cell in word.cells) {
+        if (!_hintedCells.contains(cell)) {
+          nextHintCell = cell;
+          break;
+        }
+      }
+      if (nextHintCell != null) break;
+    }
+
+    if (nextHintCell == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('همهٔ حروف کلمه‌های باقی‌مانده علامت‌گذاری شده‌اند!'),
+          backgroundColor: Color(0xFF0F766E),
+        ),
+      );
+      return;
+    }
+
     if (widget.storage.coins < _hintCost) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('سکه کافی نداری! برای راهنما ۱۵ سکه لازمه 🪙'),
+          content: Text('سکه کافی نداری! برای راهنما ۲۰ سکه لازمه 🪙'),
           backgroundColor: Color(0xFFDC2626),
         ),
       );
@@ -466,7 +487,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
     await widget.storage.addCoins(-_hintCost);
     if (!mounted) return;
     setState(() {
-      _hintedCell = remaining.first.cells.first;
+      _hintedCells.add(nextHintCell!);
     });
   }
 
@@ -526,6 +547,9 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
+          physics: _dragStart != null
+              ? const NeverScrollableScrollPhysics()
+              : const BouncingScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
           child: Column(
             children: [
@@ -654,7 +678,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
                     ),
                     icon: const Icon(Icons.lightbulb_rounded, size: 18),
                     label: const Text(
-                      'راهنما (۱۵ 🪙)',
+                      'راهنما (۲۰ 🪙)',
                       style: TextStyle(fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -686,12 +710,14 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
                     borderRadius: BorderRadius.circular(18),
                     child: Directionality(
                       textDirection: TextDirection.ltr,
-                      child: GestureDetector(
+                      child: Listener(
                         behavior: HitTestBehavior.opaque,
-                        onPanStart: (d) => _onPanStart(d, boardSize),
-                        onPanUpdate: (d) => _onPanUpdate(d, boardSize),
-                        onPanEnd: (_) => _onPanEnd(),
-                        onPanCancel: () => _onPanEnd(),
+                        onPointerDown: (e) =>
+                            _onPointerDown(e.localPosition, boardSize),
+                        onPointerMove: (e) =>
+                            _onPointerMove(e.localPosition, boardSize),
+                        onPointerUp: (_) => _onPanEnd(),
+                        onPointerCancel: (_) => _onPanEnd(),
                         child: Stack(
                           children: [
                             // Highlight capsules for found words & active drag
@@ -714,7 +740,8 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
                                       final cell = _GridCell(r, c);
                                       final isSelected =
                                           _dragPath.contains(cell);
-                                      final isHinted = _hintedCell == cell;
+                                      final isHinted =
+                                          _hintedCells.contains(cell);
                                       return Expanded(
                                         child: Container(
                                           margin: const EdgeInsets.all(2),

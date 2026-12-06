@@ -29,37 +29,35 @@ class _CodewordScreenState extends State<CodewordScreen> {
   // هر سطر و ستون کلمات واقعی فارسی می‌سازد (در حالت RTL از راست به چپ خوانده می‌شود)
   static const List<_CodewordPuzzle> _puzzles = [
     _CodewordPuzzle(
-      title: 'رمز اول: طبیعت و شب',
+      title: 'رمز اول: طبیعت و زندگی',
       rows: [
         'باران',
         'ا#و#ا',
-        'درخت#',
-        '#ا#ا#',
-        'سحر#ن',
+        'درد#م',
+        'ا####',
+        'مادر#',
       ],
-      starterLetters: {'ا', 'ر'},
+      starterLetters: {'ا', 'ر', 'م'},
     ),
     _CodewordPuzzle(
-      title: 'رمز دوم: کوه و دریا',
+      title: 'رمز دوم: آسمان و هنر',
       rows: [
-        'دریا#',
-        'ر#ب#س',
-        'خورش#',
-        'ت#م#ن',
-        '#سنگ#',
+        'ستاره',
+        'ر#ب#ن',
+        'مار#ر',
+        'ا#ی#ی',
       ],
-      starterLetters: {'ر', 'س'},
+      starterLetters: {'ر', 'ا', 'س'},
     ),
     _CodewordPuzzle(
-      title: 'رمز سوم: شهر و هنر',
+      title: 'رمز سوم: شهر و زمان',
       rows: [
         'شیراز',
-        'ع#و#م',
-        'رنگ#ا',
-        '#ا#ا#',
-        'بهار#',
+        'ه#و#م',
+        'راز#ا',
+        '####ن',
       ],
-      starterLetters: {'ا', 'ر'},
+      starterLetters: {'ر', 'ا', 'ز'},
     ),
   ];
 
@@ -74,6 +72,7 @@ class _CodewordScreenState extends State<CodewordScreen> {
   late Map<int, String> _numToSolution;
   final Map<int, String> _userMapping = {};
   final Set<int> _lockedNums = {};
+  final Set<int> _wrongNums = {};
   int? _selectedNum;
   String? _statusMsg;
   bool _solved = false;
@@ -92,6 +91,7 @@ class _CodewordScreenState extends State<CodewordScreen> {
     _numToSolution = {};
     _userMapping.clear();
     _lockedNums.clear();
+    _wrongNums.clear();
     _selectedNum = null;
     _statusMsg = null;
     _solved = false;
@@ -139,6 +139,7 @@ class _CodewordScreenState extends State<CodewordScreen> {
         _userMapping.remove(existingKey);
       }
       _userMapping[_selectedNum!] = letter;
+      _wrongNums.remove(_selectedNum);
       _statusMsg = null;
     });
   }
@@ -148,6 +149,7 @@ class _CodewordScreenState extends State<CodewordScreen> {
     HapticFeedback.selectionClick();
     setState(() {
       _userMapping.remove(_selectedNum);
+      _wrongNums.remove(_selectedNum);
     });
   }
 
@@ -155,32 +157,46 @@ class _CodewordScreenState extends State<CodewordScreen> {
     if (_solved) return;
     int wrong = 0;
     int empty = 0;
+    final newWrong = <int>{};
+    final newCorrect = <int>{};
     for (final entry in _numToSolution.entries) {
       final guess = _userMapping[entry.key];
       if (guess == null) {
         empty++;
       } else if (guess != entry.value) {
         wrong++;
+        newWrong.add(entry.key);
+      } else {
+        newCorrect.add(entry.key);
       }
     }
 
     if (empty == 0 && wrong == 0) {
       HapticFeedback.heavyImpact();
       await widget.storage.incrementCodewordSolved();
-      await widget.storage.addCoins(120);
+      await widget.storage.addCoins(40);
       await widget.storage.addKeys(1);
       if (!mounted) return;
       setState(() {
+        _wrongNums.clear();
+        _lockedNums.addAll(newCorrect);
         _solved = true;
         _selectedNum = null;
-        _statusMsg = 'فوق‌العاده! کل جدول رمزگشایی شد (\u2066+۱۲۰\u2069 سکه و \u2066+۱\u2069 کلید 🔑)';
+        _statusMsg = 'فوق‌العاده! کل جدول رمزگشایی شد (\u2066+۴۰\u2069 سکه و \u2066+۱\u2069 کلید 🔑)';
       });
     } else {
       HapticFeedback.vibrate();
       setState(() {
+        _wrongNums
+          ..clear()
+          ..addAll(newWrong);
+        _lockedNums.addAll(newCorrect);
+        if (_selectedNum != null && _lockedNums.contains(_selectedNum)) {
+          _selectedNum = null;
+        }
         _statusMsg = wrong > 0
-            ? '$wrong عدد اشتباه رمزگشایی شده و $empty عدد هنوز خالیه!'
-            : 'تا الان همه درستن؛ فقط $empty عدد باقی مونده!';
+            ? 'خانه‌های قرمز ($wrong عدد) اشتباهند! $empty عدد هم خالی مانده.'
+            : 'تا الان همه درست و سبز شدند؛ فقط $empty عدد باقی مونده!';
       });
     }
   }
@@ -307,6 +323,7 @@ class _CodewordScreenState extends State<CodewordScreen> {
                               final num = _letterToNum[ch]!;
                               final isSelected = _selectedNum == num;
                               final isLocked = _lockedNums.contains(num);
+                              final isWrong = _wrongNums.contains(num);
                               final assigned = _userMapping[num] ?? '';
 
                               return GestureDetector(
@@ -320,18 +337,23 @@ class _CodewordScreenState extends State<CodewordScreen> {
                                     color: isSelected
                                         ? const Color(0xFFF59E0B)
                                             .withValues(alpha: 0.35)
-                                        : isLocked
-                                            ? const Color(0xFF0F766E)
-                                                .withValues(alpha: 0.45)
-                                            : const Color(0xFF0F2C3F),
+                                        : isWrong
+                                            ? const Color(0xFFDC2626)
+                                                .withValues(alpha: 0.38)
+                                            : isLocked
+                                                ? const Color(0xFF0F766E)
+                                                    .withValues(alpha: 0.45)
+                                                : const Color(0xFF0F2C3F),
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
                                       color: isSelected
                                           ? const Color(0xFFFBBF24)
-                                          : isLocked
-                                              ? const Color(0xFF14B8A6)
-                                              : Colors.white24,
-                                      width: isSelected ? 2.2 : 1.3,
+                                          : isWrong
+                                              ? const Color(0xFFF87171)
+                                              : isLocked
+                                                  ? const Color(0xFF14B8A6)
+                                                  : Colors.white24,
+                                      width: (isSelected || isWrong) ? 2.2 : 1.3,
                                     ),
                                   ),
                                   child: Stack(

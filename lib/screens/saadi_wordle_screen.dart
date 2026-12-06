@@ -214,7 +214,7 @@ class _SaadiWordleScreenState extends State<SaadiWordleScreen> {
     if (guess == target) {
       HapticFeedback.heavyImpact();
       final solved = await widget.storage.incrementSaadiSolved();
-      await widget.storage.addCoins(80);
+      await widget.storage.addCoins(30);
       final earnedKey = solved % 3 == 0;
       if (earnedKey) {
         await widget.storage.addKeys(1);
@@ -223,8 +223,8 @@ class _SaadiWordleScreenState extends State<SaadiWordleScreen> {
       setState(() {
         _won = true;
         _statusMessage = earnedKey
-            ? 'فوق‌العاده! «$target» درست بود (\u2066+۸۰\u2069 سکه و \u2066+۱\u2069 کلید 🔑)'
-            : 'آفرین! «$target» درست بود (\u2066+۸۰\u2069 سکه)';
+            ? 'فوق‌العاده! «$target» درست بود (\u2066+۳۰\u2069 سکه و \u2066+۱\u2069 کلید 🔑)'
+            : 'آفرین! «$target» درست بود (\u2066+۳۰\u2069 سکه)';
       });
     } else if (_guesses.length >= _maxAttempts) {
       HapticFeedback.vibrate();
