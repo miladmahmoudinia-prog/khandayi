@@ -130,6 +130,30 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
     super.initState();
     _roundIndex = widget.storage.wordSearchSolvedCount;
     _setupRound();
+    _restoreState();
+  }
+
+  void _restoreState() {
+    final saved = widget.storage.loadMiniGameState('word_search');
+    if (saved['roundIndex'] != _roundIndex) return;
+    final foundWords =
+        (saved['foundWords'] as List?)?.cast<String>() ?? const [];
+    for (final word in foundWords) {
+      final match = _placedWords.where((p) => p.word == word);
+      if (match.isNotEmpty && !_foundWordCells.containsKey(word)) {
+        final placed = match.first;
+        final color = _wordColors[_foundWordCells.length % _wordColors.length];
+        _foundWordCells[word] = List<_GridCell>.from(placed.cells);
+        _foundWordColors[word] = color;
+      }
+    }
+  }
+
+  Future<void> _saveState() async {
+    await widget.storage.saveMiniGameState('word_search', {
+      'roundIndex': _roundIndex,
+      'foundWords': _foundWordCells.keys.toList(),
+    });
   }
 
   _WordSearchPack get _currentPack => _packs[_roundIndex % _packs.length];
@@ -378,6 +402,8 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
 
       if (_foundWordCells.length == _placedWords.length) {
         await _handleRoundWin();
+      } else {
+        await _saveState();
       }
     } else {
       setState(() {
@@ -391,6 +417,7 @@ class _WordSearchScreenState extends State<WordSearchScreen> {
     HapticFeedback.heavyImpact();
     setState(() => _roundCompleted = true);
     await widget.storage.incrementWordSearchSolved();
+    await widget.storage.clearMiniGameState('word_search');
     await widget.storage.addCoins(_roundRewardCoins);
     await widget.storage.addKeys(1);
 

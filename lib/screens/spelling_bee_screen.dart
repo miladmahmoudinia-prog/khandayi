@@ -338,6 +338,7 @@ class _SpellingBeeScreenState extends State<SpellingBeeScreen> {
     super.initState();
     _puzzleIndex = widget.storage.spellingBeeSolvedCount;
     _initPuzzle();
+    _restoreState();
   }
 
   void _initPuzzle() {
@@ -347,6 +348,28 @@ class _SpellingBeeScreenState extends State<SpellingBeeScreen> {
     _feedback = 'با حروف کندو کلمه بساز (حرف طلایی وسط اجباری است)';
     _feedbackIsError = false;
     _stageRewarded = false;
+  }
+
+  void _restoreState() {
+    final saved = widget.storage.loadMiniGameState('spelling_bee');
+    if (saved['puzzleIndex'] != _puzzleIndex) return;
+    final words = (saved['foundWords'] as List?)?.cast<String>() ?? const [];
+    final validSet = _puzzle.words.toSet();
+    for (final w in words) {
+      if (validSet.contains(w)) {
+        _foundWords.add(w);
+      }
+    }
+    if (_foundWords.isNotEmpty) {
+      _feedback = 'ادامه بازی قبلی (${_foundWords.length.fa} کلمه پیدا شده)';
+    }
+  }
+
+  Future<void> _saveState() async {
+    await widget.storage.saveMiniGameState('spelling_bee', {
+      'puzzleIndex': _puzzleIndex,
+      'foundWords': _foundWords.toList(),
+    });
   }
 
   void _tapLetter(String ch) {
@@ -425,10 +448,13 @@ class _SpellingBeeScreenState extends State<SpellingBeeScreen> {
     if (!_stageRewarded && _score >= _targetScore) {
       _stageRewarded = true;
       await widget.storage.incrementSpellingBeeSolved();
+      await widget.storage.clearMiniGameState('spelling_bee');
       await widget.storage.addCoins(35);
       await widget.storage.addKeys(1);
       if (!mounted) return;
       _showStageCompleteDialog();
+    } else if (!_stageRewarded) {
+      await _saveState();
     }
   }
 

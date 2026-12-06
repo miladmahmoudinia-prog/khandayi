@@ -398,4 +398,28 @@ class GameStorage {
   Future<void> clearLevelProgress(int levelId) async {
     await _prefs.remove('$_kLevelStatePrefix$levelId');
   }
+
+  // ---- Generic Mid-Game State Persistence for Mansion Mini-Games ----
+  static const _kMiniGameStatePrefix = 'kd_mg_state_';
+
+  Map<String, dynamic> loadMiniGameState(String gameId) {
+    final raw = _prefs.getString('$_kMiniGameStatePrefix$gameId');
+    if (raw == null) return {};
+    try {
+      return jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> saveMiniGameState(
+    String gameId,
+    Map<String, dynamic> state,
+  ) async {
+    await _prefs.setString('$_kMiniGameStatePrefix$gameId', jsonEncode(state));
+  }
+
+  Future<void> clearMiniGameState(String gameId) async {
+    await _prefs.remove('$_kMiniGameStatePrefix$gameId');
+  }
 }

@@ -183,6 +183,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     super.initState();
     _puzzleIndex = widget.storage.connectionsSolvedCount;
     _initPuzzle();
+    _restoreState();
   }
 
   void _initPuzzle() {
@@ -194,6 +195,36 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
     _remainingWords = [
       for (final g in _puzzle.groups) ...g.words,
     ]..shuffle(math.Random(_puzzleIndex + 42));
+  }
+
+  void _restoreState() {
+    final saved = widget.storage.loadMiniGameState('connections');
+    if (saved['puzzleIndex'] != _puzzleIndex) return;
+    final solvedTitles =
+        (saved['solvedTitles'] as List?)?.cast<String>().toSet() ?? const {};
+    for (final g in _puzzle.groups) {
+      if (solvedTitles.contains(g.title)) {
+        _solvedGroups.add(g);
+        _remainingWords.removeWhere((w) => g.words.contains(w));
+      }
+    }
+    final savedMistakes = saved['mistakesLeft'];
+    if (savedMistakes is int &&
+        savedMistakes > 0 &&
+        savedMistakes <= _maxMistakes) {
+      _mistakesLeft = savedMistakes;
+    }
+    if (_solvedGroups.isNotEmpty || _mistakesLeft < _maxMistakes) {
+      _feedback = 'ادامه بازی قبلی بازیابی شد';
+    }
+  }
+
+  Future<void> _saveState() async {
+    await widget.storage.saveMiniGameState('connections', {
+      'puzzleIndex': _puzzleIndex,
+      'solvedTitles': _solvedGroups.map((g) => g.title).toList(),
+      'mistakesLeft': _mistakesLeft,
+    });
   }
 
   void _toggleWord(String word) {
@@ -247,6 +278,7 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
       if (_solvedGroups.length == _puzzle.groups.length) {
         HapticFeedback.heavyImpact();
         final solved = await widget.storage.incrementConnectionsSolved();
+        await widget.storage.clearMiniGameState('connections');
         await widget.storage.addCoins(30);
         final earnedKey = solved % 2 == 0;
         if (earnedKey) {
@@ -259,6 +291,8 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
               ? 'فوق‌العاده! هر ۴ پیوند کشف شد (\u2066+۳۰\u2069 سکه و \u2066+۱\u2069 کلید 🔑)'
               : 'عالی! هر ۴ پیوند کشف شد (\u2066+۳۰\u2069 سکه)';
         });
+      } else {
+        await _saveState();
       }
       return;
     }
@@ -284,6 +318,11 @@ class _ConnectionsScreenState extends State<ConnectionsScreen> {
             : 'این ۴ کلمه پیوند مشترکی ندارند!';
       }
     });
+    if (_mistakesLeft <= 0) {
+      await widget.storage.clearMiniGameState('connections');
+    } else {
+      await _saveState();
+    }
   }
 
   void _nextPuzzle() {
